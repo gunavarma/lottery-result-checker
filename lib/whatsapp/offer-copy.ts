@@ -87,6 +87,87 @@ export const WHATSAPP_OFFER_COPY: Record<Language, {
   },
 };
 
+export interface WhatsAppAlertCardCopy {
+  eyebrow: string;
+  title: string;
+  description: string;
+  cta: string;
+  note: string;
+  sampleBadge?: string;
+}
+
+export const WHATSAPP_CARD_COPY: Record<Language, WhatsAppAlertCardCopy> = {
+  en: {
+    eyebrow: 'Official WhatsApp Result Alerts',
+    title: 'Never miss an official result on WhatsApp',
+    description: 'Get the official verified Kerala lottery result PDF on WhatsApp and automatic checks for your saved tickets against every published draw.',
+    cta: 'Get WhatsApp Alerts',
+    note: 'Independent informational service. Official results are verified against the Kerala Government Gazette.',
+    sampleBadge: 'Sample',
+  },
+  ml: {
+    eyebrow: 'ഔദ്യോഗിക WhatsApp ഫല അറിയിപ്പുകൾ',
+    title: 'ഔദ്യോഗിക ഫലങ്ങൾ WhatsApp-ൽ തത്സമയം നേടൂ',
+    description: 'സ്ഥിരീകരിച്ച കേരള ലോട്ടറി ഫല PDF WhatsApp-ൽ ലഭ്യമാക്കൂ, ഒപ്പം നിങ്ങൾ സേവ് ചെയ്ത ടിക്കറ്റുകൾ ഓരോ നറുക്കെടുപ്പിലും തനിയെ പരിശോധിക്കൂ.',
+    cta: 'WhatsApp അലേർട്ടുകൾ നേടൂ',
+    note: 'സ്വതന്ത്ര വിവര സേവനം. ഔദ്യോഗിക ഫലങ്ങൾ കേരള സർക്കാർ ഗസറ്റുമായി ഒത്തുനോക്കി ഉറപ്പുവരുത്തുന്നു.',
+    sampleBadge: 'മാതൃക',
+  },
+  ta: {
+    eyebrow: 'அதிகாரப்பூர்வ WhatsApp முடிவு அறிவிப்புகள்',
+    title: 'அதிகாரப்பூர்வ முடிவுகளை WhatsApp-ல் தவறவிடாதீர்கள்',
+    description: 'சரிபார்க்கப்பட்ட கேரளா லாட்டரி முடிவு PDF-ஐ WhatsApp-ல் பெறுங்கள், மேலும் நீங்கள் சேமித்த சீட்டுகள் ஒவ்வொரு குலுக்கலிலும் தானாகவே சரிபார்க்கப்படும்.',
+    cta: 'WhatsApp எச்சரிக்கைகளைப் பெறுங்கள்',
+    note: 'சுயாதீன தகவல் சேவை. அதிகாரப்பூர்வ முடிவுகள் கேரள அரசிதழுடன் சரிபார்க்கப்படுகின்றன.',
+    sampleBadge: 'மாதிரி',
+  },
+  hi: {
+    eyebrow: 'आधिकारिक WhatsApp परिणाम अलर्ट',
+    title: 'आधिकारिक परिणाम WhatsApp पर कभी न भूलें',
+    description: 'सत्यापित केरल लॉटरी परिणाम PDF सीधे WhatsApp पर पाएँ, और प्रकाशित ड्रॉ के साथ अपने सेव किए गए टिकटों की स्वचालित जाँच पाएँ।',
+    cta: 'WhatsApp अलर्ट प्राप्त करें',
+    note: 'स्वतंत्र सूचना सेवा। आधिकारिक परिणामों की पुष्टि केरल सरकार के राजपत्र से की जाती है।',
+    sampleBadge: 'नमूना',
+  },
+};
+
+export const WHATSAPP_CHECKER_PROMPT_COPY: Record<Language, {
+  eyebrow: string;
+  title: string;
+  description: string;
+  cta: string;
+  note: string;
+}> = {
+  en: {
+    eyebrow: 'Automatic Ticket Checking on WhatsApp',
+    title: 'Get future draw results & saved ticket checks on WhatsApp',
+    description: 'Subscribe to receive the official result PDF on WhatsApp as soon as it is published. Save your tickets on KeralaDraws and we’ll check them against published results automatically.',
+    cta: 'Get WhatsApp Alerts',
+    note: 'Independent informational service. Ticket checks are for reference; verify results with the official gazette.',
+  },
+  ml: {
+    eyebrow: 'WhatsApp-ൽ ഓട്ടോമാറ്റിക് ടിക്കറ്റ് പരിശോധന',
+    title: 'ഭാവിയിലെ ഫലങ്ങളും സേവ് ചെയ്ത ടിക്കറ്റ് പരിശോധനയും WhatsApp-ൽ',
+    description: 'ഔദ്യോഗിക ഫലം പ്രസിദ്ധീകരിക്കുമ്പോൾ തന്നെ PDF WhatsApp-ൽ ലഭിക്കാൻ സബ്സ്ക്രൈബ് ചെയ്യൂ. ടിക്കറ്റുകൾ സേവ് ചെയ്താൽ പ്രസിദ്ധീകരിച്ച ഫലങ്ങളുമായി തനിയെ പരിശോധിക്കും.',
+    cta: 'WhatsApp അലേർട്ടുകൾ നേടൂ',
+    note: 'സ്വതന്ത്ര വിവര സേവനം. ടിക്കറ്റ് പരിശോധന റഫറൻസിനായി മാത്രം; ഔദ്യോഗിക ഗസറ്റിൽ ഫലം ഉറപ്പാക്കുക.',
+  },
+  ta: {
+    eyebrow: 'WhatsApp-ல் தானியங்கி சீட்டு சரிபார்ப்பு',
+    title: 'எதிர்கால முடிவுகள் & சேமித்த சீட்டு சரிபார்ப்புகள் WhatsApp-ல்',
+    description: 'அதிகாரப்பூர்வ முடிவு வெளியானதும் PDF-ஐ WhatsApp-ல் பெற சந்தா செலுத்துங்கள். உங்கள் சீட்டுகளை KeralaDraws-ல் சேமிக்கவும், வெளியிடப்பட்ட முடிவுகளுடன் தானாகவே சரிபார்ப்போம்.',
+    cta: 'WhatsApp எச்சரிக்கைகளைப் பெறுங்கள்',
+    note: 'சுயாதீன தகவல் சேவை. சீட்டு சரிபார்ப்பு குறிப்புக்காக மட்டுமே; அதிகாரப்பூர்வ அரசிதழில் முடிவை உறுதிப்படுத்தவும்.',
+  },
+  hi: {
+    eyebrow: 'WhatsApp पर स्वचालित टिकट जाँच',
+    title: 'भविष्य के परिणाम और सेव किए गए टिकटों की जाँच WhatsApp पर',
+    description: 'आधिकारिक परिणाम प्रकाशित होते ही PDF WhatsApp पर पाने के लिए सदस्यता लें। अपने टिकट KeralaDraws पर सेव करें और हम प्रकाशित परिणामों से उनकी स्वचालित जाँच करेंगे।',
+    cta: 'WhatsApp अलर्ट प्राप्त करें',
+    note: 'स्वतंत्र सूचना सेवा। टिकट जाँच केवल संदर्भ के लिए है; आधिकारिक राजपत्र से पुष्टि करें।',
+  },
+};
+
 export const WHATSAPP_WELCOME_COPY: Record<Language, {
   eyebrow: string;
   title: string;

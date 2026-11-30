@@ -14,6 +14,7 @@ import { ArrowRight } from 'lucide-react';
 import { getHomepageData } from '@/lib/home-data';
 import { StructuredData } from '@/components/StructuredData';
 import { getWebSiteSchema, getOrganizationSchema } from '@/lib/seo';
+import { WhatsAppAlertCard } from '@/components/WhatsAppAlertCard';
 
 // Shared homepage content used by both the (en) and /[locale] trees so every
 // locale renders the same sections from the same data pipeline.
@@ -60,7 +61,12 @@ export async function HomeContent() {
         <RecentResultsStream draws={data.latestDraws || []} />
       </section>
 
-      {/* 4. Ticket Verification Terminal */}
+      {/* 4. WhatsApp Result Alert Promo */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <WhatsAppAlertCard />
+      </section>
+
+      {/* 5. Ticket Verification Terminal */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <TicketChecker />
       </section>

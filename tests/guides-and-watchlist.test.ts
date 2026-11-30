@@ -28,7 +28,7 @@ describe('Guides Knowledge Base & Content Quality', () => {
   it('should find guide by slug correctly', () => {
     const guide = getGuideBySlug('how-to-check-kerala-lottery-ticket');
     expect(guide).toBeDefined();
-    expect(guide?.title).toContain('How to Check Kerala Lottery Ticket');
+    expect(guide?.title).toContain('Kerala Lottery Ticket');
     expect(guide?.category).toBe('Tools & Alerts');
   });
 

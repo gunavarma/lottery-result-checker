@@ -12,6 +12,8 @@ import { constructMetadata, getBreadcrumbSchema, getFAQSchema } from '@/lib/seo'
 import { getRelatedNewsForLottery } from '@/lib/news';
 import { NewsCard } from '@/components/NewsComponents';
 import { format } from 'date-fns';
+import type { Language } from '@/lib/translations';
+import { WhatsAppAlertCard } from '@/components/WhatsAppAlertCard';
 import {
   Award,
   Calendar,
@@ -33,10 +35,12 @@ export default function PermanentResultPage({
   slug,
   drawNumber,
   data,
+  locale = 'en',
 }: {
   slug: string;
   drawNumber: string;
   data: any;
+  locale?: Language;
 }) {
   // The Astro route returns an authentic 404 when the draw is unknown.
   if (!data || !data.draw) return null;
@@ -207,6 +211,9 @@ export default function PermanentResultPage({
           prizes={draw.prizes}
         />
       </div>
+
+      {/* WhatsApp Result Alert Subscription Card */}
+      <WhatsAppAlertCard locale={locale} lotteryName={draw.lottery.name} />
 
       {/* Push Notification Banner */}
       <NotificationBanner

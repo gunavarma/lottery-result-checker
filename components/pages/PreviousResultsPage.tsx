@@ -6,6 +6,8 @@ import { OfficialSourceBadge } from '@/components/OfficialSourceBadge';
 import { ResultShareBar } from '@/components/ResultShareBar';
 import { formatINR } from '@/lib/format';
 import { formatDateOnly } from '@/lib/date';
+import type { Language } from '@/lib/translations';
+import { WhatsAppAlertCard } from '@/components/WhatsAppAlertCard';
 import {
   Calendar as CalendarIcon,
   ArrowRight,
@@ -334,7 +336,7 @@ export default function PreviousResultsPage({
           </div>
         ) : (
           <div className="space-y-8">
-            {filteredDraws.map((draw) => {
+            {filteredDraws.map((draw, index) => {
               const drawDateSlug = formatDateOnly(draw.drawDate);
               const localePrefix = locale && locale !== 'en' ? `/${locale}` : '';
               const firstPrize = draw.prizes?.find(
@@ -399,6 +401,16 @@ export default function PreviousResultsPage({
                       prizes={draw.prizes as any}
                     />
                   </div>
+
+                  {/* At most one WhatsApp subscription offer after the selected draw's entire prize table */}
+                  {index === 0 && (
+                    <div className="pt-2">
+                      <WhatsAppAlertCard
+                        locale={(locale as Language) || 'en'}
+                        lotteryName={draw.lottery.name}
+                      />
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#E2E7E3]">
                     <Link

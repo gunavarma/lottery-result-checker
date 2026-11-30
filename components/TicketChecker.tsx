@@ -19,6 +19,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import type { ScannedTicket } from '@/components/lottery/TicketScanner';
 import { useCheckTickets, TicketMatchResult } from '@/hooks/queries/useCheckTickets';
 import { trackTicketCheck, trackTicketCheckerOpen } from '@/lib/analytics';
+import { WhatsAppAlertCard } from '@/components/WhatsAppAlertCard';
 
 // Lazy-load the camera/QR scanner to keep html5-qrcode and tesseract.js
 // out of the initial JS bundle. Only loaded when the user opens the scanner.
@@ -75,7 +76,7 @@ export function TicketChecker({
   lotteries: serverLotteries,
   compact = false,
 }: TicketCheckerProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [availableDates, setAvailableDates] = useState<string[]>(() => serverDates ?? []);
   const [selectedDate, setSelectedDate] = useState<string>(initialDate || '');
   const [isCustomDate, setIsCustomDate] = useState(false);
@@ -585,6 +586,13 @@ export function TicketChecker({
                 <span>Clear & Check More Tickets</span>
               </button>
             </div>
+
+            {/* Contextual WhatsApp Result Alert Promotion */}
+            <WhatsAppAlertCard
+              variant="ticket-checker"
+              locale={language}
+              className="mt-4"
+            />
           </div>
         )}
 
@@ -690,6 +698,13 @@ export function TicketChecker({
                 </div>
               </div>
             )}
+
+            {/* Contextual WhatsApp Result Alert Promotion */}
+            <WhatsAppAlertCard
+              variant="ticket-checker"
+              locale={language}
+              className="mt-4"
+            />
           </div>
         )}
 

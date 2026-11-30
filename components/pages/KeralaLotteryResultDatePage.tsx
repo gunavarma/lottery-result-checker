@@ -29,6 +29,8 @@ import {
   MapPin,
   Award,
 } from 'lucide-react';
+import type { Language } from '@/lib/translations';
+import { WhatsAppAlertCard } from '@/components/WhatsAppAlertCard';
 
 // Historical results are effectively immutable once gazette-verified, so this
 // renders on demand and is then served from cache. Only today's date can still
@@ -37,9 +39,11 @@ import {
 export default function KeralaLotteryResultDatePage({
   dateStr,
   data,
+  locale = 'en',
 }: {
   dateStr: string;
   data: any;
+  locale?: Language;
 }) {
   // Strict anti-soft-404: the Astro route returns an authentic 404 when the date
   // has no verified draw. This guard only keeps the component type-safe.
@@ -385,6 +389,9 @@ export default function KeralaLotteryResultDatePage({
           );
         })}
       </div>
+
+      {/* WhatsApp Result Alert Subscription Card */}
+      <WhatsAppAlertCard locale={locale} lotteryName={mainDraw?.lottery?.name} />
 
       {/* FAQ content asserts certified facts, so it is rendered only once the
           official gazette has confirmed this draw. */}

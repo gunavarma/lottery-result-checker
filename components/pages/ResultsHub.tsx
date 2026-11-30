@@ -18,6 +18,7 @@ import { getOrSetCache } from '@/lib/cache';
 import { drawView, LOTTERY_DIRECTORY } from '@/lib/results/projections';
 import { getTranslation, type Language } from '@/lib/translations';
 import { INTL_LOCALE, localizeWeekdayName } from '@/lib/i18n/server';
+import { WhatsAppAlertCard } from '@/components/WhatsAppAlertCard';
 
 
 export const metadata = constructMetadata({
@@ -236,7 +237,7 @@ export function ResultsHubPage({
           </div>
         ) : (
           <div className="divide-y divide-[#E2E7E3] -mx-6 sm:-mx-8 lg:-mx-10">
-            {latestDraws.map((draw: any) => {
+            {latestDraws.map((draw: any, index: number) => {
               const drawDate = draw.drawDate ? new Date(draw.drawDate) : new Date();
               const dayStr = format(drawDate, 'dd');
               const monthStr = monthFmt.format(drawDate);
@@ -253,69 +254,77 @@ export function ResultsHubPage({
                 ? draw.drawNumber.toLowerCase().replace(/[^a-z0-9]+/g, '-')
                 : '';
               const resultUrl = `${prefix}/results/${lotterySlug}/${drawNumberSlug}`;
+              const showPromoAfter = latestDraws.length >= 5 && index === 3;
 
               return (
-                <div
-                  key={draw.id}
-                  className="px-6 sm:px-8 lg:px-10 py-5 hover:bg-[#FAFAF7] transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 group"
-                >
-                  {/* Left: Date Capsule + Lottery Scheme Info */}
-                  <div className="flex items-start sm:items-center gap-4">
-                    {/* Date Capsule */}
-                    <div className="bg-[#F7F7F4] border border-[#E2E7E3] rounded-2xl px-3.5 py-2 text-center shrink-0 min-w-[72px]">
-                      <span className="text-[10px] font-bold uppercase text-[#68736E] block font-tabular">
-                        {dayName}
-                      </span>
-                      <span className="text-sm font-black text-[#17201D] font-tabular block mt-0.5">
-                        {dayStr} {monthStr}
-                      </span>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono font-bold bg-[#F1F4F2] text-[#0B3B32] px-2 py-0.5 rounded-lg border border-[#E2E7E3]">
-                          {draw.drawNumber}
+                <React.Fragment key={draw.id}>
+                  <div
+                    className="px-6 sm:px-8 lg:px-10 py-5 hover:bg-[#FAFAF7] transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                  >
+                    {/* Left: Date Capsule + Lottery Scheme Info */}
+                    <div className="flex items-start sm:items-center gap-4">
+                      {/* Date Capsule */}
+                      <div className="bg-[#F7F7F4] border border-[#E2E7E3] rounded-2xl px-3.5 py-2 text-center shrink-0 min-w-[72px]">
+                        <span className="text-[10px] font-bold uppercase text-[#68736E] block font-tabular">
+                          {dayName}
                         </span>
-                        <span className="text-[11px] text-[#68736E] font-medium">
-                          {localizeWeekdayName(draw.lottery?.drawDay, locale) ||
-                            t('results.weekly_draw')}
+                        <span className="text-sm font-black text-[#17201D] font-tabular block mt-0.5">
+                          {dayStr} {monthStr}
                         </span>
                       </div>
-                      <h3 className="font-extrabold text-base sm:text-lg text-[#17201D] group-hover:text-[#0B3B32] transition-colors mt-0.5">
-                        <Link href={resultUrl}>
-                          {draw.lottery?.name} ({draw.drawNumber})
+
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono font-bold bg-[#F1F4F2] text-[#0B3B32] px-2 py-0.5 rounded-lg border border-[#E2E7E3]">
+                            {draw.drawNumber}
+                          </span>
+                          <span className="text-[11px] text-[#68736E] font-medium">
+                            {localizeWeekdayName(draw.lottery?.drawDay, locale) ||
+                              t('results.weekly_draw')}
+                          </span>
+                        </div>
+                        <h3 className="font-extrabold text-base sm:text-lg text-[#17201D] group-hover:text-[#0B3B32] transition-colors mt-0.5">
+                          <Link href={resultUrl}>
+                            {draw.lottery?.name} ({draw.drawNumber})
+                          </Link>
+                        </h3>
+                      </div>
+                    </div>
+
+                    {/* Middle: 1st Prize Winner Display */}
+                    <div className="flex items-center justify-between md:justify-end gap-6 pt-2 md:pt-0 border-t md:border-t-0 border-[#E2E7E3]/60">
+                      <div className="text-left md:text-right">
+                        <span className="text-[10px] text-[#68736E] uppercase font-bold tracking-wide block font-tabular">
+                          {t('results.first_prize')} ({topPrizeAmount})
+                        </span>
+                        <span className="text-lg sm:text-xl font-black font-mono tracking-wider text-[#16845B] font-tabular block mt-0.5">
+                          {firstWinner ? firstWinner.displayNumber : t('results.certified')}
+                        </span>
+                      </div>
+
+                      {/* Right: Actions */}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          href={resultUrl}
+                          aria-label={tf('results.full_aria', {
+                            name: draw.lottery?.name ?? '',
+                            draw: draw.drawNumber ?? '',
+                          })}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B3B32] hover:bg-[#16845B] text-white text-xs font-bold transition-colors shadow-2xs shrink-0"
+                        >
+                          <span>{t('results.full_result')}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
-                      </h3>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Middle: 1st Prize Winner Display */}
-                  <div className="flex items-center justify-between md:justify-end gap-6 pt-2 md:pt-0 border-t md:border-t-0 border-[#E2E7E3]/60">
-                    <div className="text-left md:text-right">
-                      <span className="text-[10px] text-[#68736E] uppercase font-bold tracking-wide block font-tabular">
-                        {t('results.first_prize')} ({topPrizeAmount})
-                      </span>
-                      <span className="text-lg sm:text-xl font-black font-mono tracking-wider text-[#16845B] font-tabular block mt-0.5">
-                        {firstWinner ? firstWinner.displayNumber : t('results.certified')}
-                      </span>
+                  {showPromoAfter && (
+                    <div className="px-6 sm:px-8 lg:px-10 py-5 bg-[#F7FAF8]">
+                      <WhatsAppAlertCard locale={locale} />
                     </div>
-
-                    {/* Right: Actions */}
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Link
-                        href={resultUrl}
-                        aria-label={tf('results.full_aria', {
-                          name: draw.lottery?.name ?? '',
-                          draw: draw.drawNumber ?? '',
-                        })}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B3B32] hover:bg-[#16845B] text-white text-xs font-bold transition-colors shadow-2xs shrink-0"
-                      >
-                        <span>{t('results.full_result')}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
+                  )}
+                </React.Fragment>
               );
             })}
           </div>

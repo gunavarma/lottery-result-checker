@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('GA4 event vocabulary', () => {
-  it('defines exactly the six bespoke events, with GA4-legal names', () => {
+  it('defines the bespoke events, with GA4-legal names', () => {
     expect(Object.values(ANALYTICS_EVENTS).sort()).toEqual(
       [
         'historical_result_search',
@@ -42,6 +42,10 @@ describe('GA4 event vocabulary', () => {
         'ticket_check',
         'ticket_checker_open',
         'whatsapp_subscription_click',
+        'whatsapp_offer_impression',
+        'whatsapp_offer_dismissal',
+        'whatsapp_checkout_start',
+        'whatsapp_subscription_authorized',
       ].sort()
     );
   });

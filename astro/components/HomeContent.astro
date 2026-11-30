@@ -35,6 +35,7 @@ import HomeSidebar from './home/HomeSidebar.astro';
 import HomeWeeklySchedule from './home/HomeWeeklySchedule.astro';
 import HomePrizeClaimGuide from './home/HomePrizeClaimGuide.astro';
 import HomeFaqSection from './home/HomeFaqSection.astro';
+import WhatsAppAlertCard from './WhatsAppAlertCard.astro';
 import { ResultFinderIsland } from '@/components/island/result-finder';
 import { LotteryDirectoryListIsland } from '@/components/island/lottery-directory-list';
 import { NotificationBannerIsland } from '@/components/island/notification-banner';
@@ -113,9 +114,11 @@ const secondaryNews = allNews.filter((article) => article.id !== featuredArticle
 
       <HomeLatestResult locale={locale} draw={displayDraw} isToday={isToday} />
 
-      <HomeCheckTools locale={locale} lotteries={schemeChoices} />
-
       <HomePrizeChart locale={locale} draw={displayDraw} />
+
+      <WhatsAppAlertCard locale={locale} />
+
+      <HomeCheckTools locale={locale} lotteries={schemeChoices} />
 
       {/* Historical lookup: the date/scheme finder, unchanged from before but
           now labelled and framed as what it is. */}
