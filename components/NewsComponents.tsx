@@ -18,7 +18,7 @@ export function NewsCard({ article, compact = false, locale = 'en' }: NewsCardPr
 
   return (
     <article
-      className={`bg-white rounded-2xl border border-[#E2E7E3] hover:border-[#0B3B32]/40 hover:shadow-md transition-all duration-200 flex flex-col justify-between group ${
+      className={`bg-white rounded-2xl border border-[#E3E7E4] hover:border-[#0B3B32]/50 transition-colors flex flex-col justify-between group ${
         compact ? 'p-4' : 'p-5 sm:p-6'
       }`}
     >

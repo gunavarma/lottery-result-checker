@@ -83,7 +83,6 @@ export default function GuideDetailPage({ slug }: { slug: string }) {
 
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'Guides', href: '/guides' },
           { label: guide.category },
         ]}
@@ -145,16 +144,16 @@ export default function GuideDetailPage({ slug }: { slug: string }) {
       )}
 
       {/* Guide Body Sections */}
-      <div className="space-y-10 text-sm sm:text-base text-[#17201D] leading-relaxed">
+      <div className="max-w-[72ch] space-y-10 text-[15px] sm:text-base text-[#161D1A] leading-7">
         {guide.sections.map((section) => (
           <section key={section.id} id={section.id} className="space-y-4 scroll-mt-24">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#17201D] border-b border-[#E2E7E3] pb-2">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#161D1A] border-b border-[#E3E7E4] pb-2">
               {section.title}
             </h2>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               {section.paragraphs.map((p, pIdx) => (
-                <p key={pIdx} className="text-[#17201D] leading-relaxed">
+                <p key={pIdx} className="text-[#161D1A] leading-7">
                   {p}
                 </p>
               ))}

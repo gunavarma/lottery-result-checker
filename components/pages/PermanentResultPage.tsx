@@ -78,7 +78,6 @@ export default function PermanentResultPage({
 
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'Results', href: '/results' },
           { label: draw.lottery.name, href: `/lotteries/${draw.lottery.slug}` },
           { label: draw.drawNumber },

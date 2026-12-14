@@ -76,9 +76,9 @@ function tierTitle(prize: Prize): string {
 }
 ---
 
-<section id="prize-chart" class="scroll-mt-24 space-y-3">
-  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E7E3] pb-2.5">
-    <h2 class="text-lg font-extrabold tracking-tight text-[#17201D] sm:text-xl">
+<section id="prize-chart" class="scroll-mt-24 space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E2E8F0] pb-3">
+    <h2 class="text-xl font-extrabold tracking-tight text-[#111827] sm:text-2xl">
       {tf('home.chart.heading', { scheme: schemeLabel })}
       {draw?.drawNumber ? ` — ${draw.drawNumber}` : ''}
     </h2>
@@ -86,9 +86,9 @@ function tierTitle(prize: Prize): string {
       <button
         type="button"
         data-kd-print
-        class="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E7E3] bg-white px-2.5 py-1.5 text-xs font-bold text-[#17201D] transition-colors hover:bg-[#F4F5F2]"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-[#111827] transition-colors hover:bg-[#F1F5F9]"
       >
-        <Printer className="h-3.5 w-3.5 text-[#68736E]" />
+        <Printer className="h-4 w-4 text-[#475569]" />
         <span>{t('home.chart.print')}</span>
       </button>
     </div>
@@ -96,36 +96,42 @@ function tierTitle(prize: Prize): string {
 
   {
     prizes.length === 0 ? (
-      <div class="rounded-xl border border-[#E2E7E3] bg-white px-4 py-6 text-center text-xs text-[#5F6B66]">
+      <div class="rounded-2xl border border-[#E2E7E3] bg-white px-4 py-8 text-center text-sm text-[#52605A]">
         {t('home.chart.empty')}
       </div>
     ) : (
-      <div class="space-y-3">
+      <div class="space-y-5">
         {headline?.winningNumbers?.length ? (
-          <section class="rounded-xl border border-[#F2CE8A] bg-[#FFF8E8] px-4 py-4 text-center">
-            <h3 class="text-base font-extrabold text-[#B45309] sm:text-lg">
-              {tierTitle(headline)}
+          <section class="overflow-hidden rounded-2xl border-2 border-[#C69A3A]/55 bg-[#FAF6ED]">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#C69A3A]/30 bg-[#F3EAD2] px-5 py-3.5 sm:px-6">
+              <div>
+                <h3 class="text-base font-extrabold text-[#161D1A] sm:text-lg">
+                  {headline.category?.trim() || '1st Prize'}
+                </h3>
+                {headline.description && (
+                  <p class="text-xs font-semibold text-[#57635E]">
+                    {headline.description}
+                  </p>
+                )}
+              </div>
               {headline.amount ? (
-                <span class="font-bold text-[#B45309]"> [{prizeAmountShort(headline.amount)}]</span>
+                <span class="font-tabular rounded-lg bg-[#0B3B32] px-3 py-1 text-sm font-black text-white sm:text-base">
+                  {prizeAmount(headline.amount)}/- [{prizeAmountShort(headline.amount)}]
+                </span>
               ) : null}
-            </h3>
-            {headline.description && (
-              <p class="mt-0.5 text-[11px] font-semibold italic text-[#92400E]">
-                {headline.description}
-              </p>
-            )}
-            <ul class="mt-2 space-y-3">
+            </div>
+            <ul class="space-y-3 px-5 py-5 sm:px-6">
               {headline.winningNumbers.map((number) => (
-                <li>
-                  <p class="font-mono text-2xl font-black tracking-wide text-[#17201D] font-tabular sm:text-3xl">
+                <li class="flex flex-wrap items-center justify-between gap-3">
+                  <p class="font-mono text-3xl font-black tracking-wider text-[#111827] font-tabular sm:text-4xl">
                     {seriesOf(number) && (
-                      <span class="text-[#68736E]">{seriesOf(number)} </span>
+                      <span class="text-[#8A5A00]">{seriesOf(number)} </span>
                     )}
                     {number.displayNumber?.replace(/^[A-Za-z]{1,3}\s/, '')}
                   </p>
                   {number.location && (
-                    <p class="mt-1 inline-flex items-center gap-1 rounded bg-[#FDEBC8] px-2 py-0.5 text-[11px] font-bold text-[#92400E]">
-                      <MapPin className="h-3 w-3" />
+                    <p class="inline-flex items-center gap-1.5 rounded-lg border border-[#C69A3A]/40 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold text-[#161D1A]">
+                      <MapPin className="h-4 w-4 text-[#8A5A00]" />
                       <span>{number.location}</span>
                     </p>
                   )}
@@ -136,17 +142,26 @@ function tierTitle(prize: Prize): string {
         ) : null}
 
         {consolation?.winningNumbers?.length ? (
-          <section class="rounded-xl border border-dashed border-[#BFE3CC] bg-[#EFF8F1] px-4 py-4 text-center">
-            <h3 class="text-base font-extrabold text-[#0B5D45] sm:text-lg">
-              {tierTitle(consolation)}
-            </h3>
-            <p class="mt-0.5 text-[11px] font-semibold italic text-[#16845B]">
-              {consolation.description || t('home.chart.consolation_note')}
-            </p>
-            <ul class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <section class="overflow-hidden rounded-2xl border border-[#C9D7D0] bg-[#F4F7F5]">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#C9D7D0] bg-[#E7EFEA] px-5 py-3.5 sm:px-6">
+              <div>
+                <h3 class="text-base font-extrabold text-[#0B3B32] sm:text-lg">
+                  {consolation.category?.trim() || 'Consolation Prize'}
+                </h3>
+                <p class="text-xs font-semibold text-[#57635E]">
+                  {consolation.description || t('home.chart.consolation_note')}
+                </p>
+              </div>
+              {consolation.amount ? (
+                <span class="font-tabular rounded-lg bg-[#0B3B32] px-3 py-1 text-sm font-black text-white sm:text-base">
+                  {prizeAmount(consolation.amount)}/-
+                </span>
+              ) : null}
+            </div>
+            <ul class="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 lg:grid-cols-4 sm:p-5">
               {consolation.winningNumbers.map((number) => (
-                <li class="rounded-lg border border-[#CFE7D8] bg-white px-2 py-1.5 font-mono text-sm font-bold text-[#17201D] font-tabular">
-                  {seriesOf(number) && <span class="text-[#68736E]">{seriesOf(number)} </span>}
+                <li class="rounded-xl border border-[#C9D7D0] bg-white px-3 py-2.5 text-center font-mono text-base font-extrabold text-[#111827] font-tabular sm:text-lg">
+                  {seriesOf(number) && <span class="text-[#0B5D45]">{seriesOf(number)} </span>}
                   {number.displayNumber?.replace(/^[A-Za-z]{1,3}\s/, '')}
                 </li>
               ))}
@@ -155,25 +170,36 @@ function tierTitle(prize: Prize): string {
         ) : null}
 
         {fullNumberTiers.map((prize) => (
-          <section class="rounded-xl border border-[#E2E7E3] bg-white px-4 py-4 text-center">
-            <h3 class="text-base font-extrabold text-[#0B5D45] sm:text-lg">{tierTitle(prize)}</h3>
-            {prize.description && (
-              <p class="mt-0.5 text-[11px] font-semibold italic text-[#16845B]">
-                {prize.description}
-              </p>
-            )}
-            <ul class="mt-2 space-y-3">
+          <section class="overflow-hidden rounded-2xl border border-[#D5DDD8] bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#082B24] bg-[#0B3B32] px-5 py-3.5 text-white sm:px-6">
+              <div>
+                <h3 class="text-base font-extrabold text-white sm:text-lg">
+                  {prize.category?.trim() || 'Prize'}
+                </h3>
+                {prize.description && (
+                  <p class="text-xs font-medium text-white/80">
+                    {prize.description}
+                  </p>
+                )}
+              </div>
+              {prize.amount ? (
+                <span class="font-tabular rounded-lg bg-white/15 px-3 py-1 text-sm font-black text-white sm:text-base">
+                  {prizeAmount(prize.amount)}/-
+                </span>
+              ) : null}
+            </div>
+            <ul class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
               {(prize.winningNumbers ?? []).map((number) => (
-                <li>
-                  <p class="font-mono text-xl font-black tracking-wide text-[#17201D] font-tabular sm:text-2xl">
+                <li class="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E7E3] bg-[#FAFAF8] px-4 py-3">
+                  <p class="font-mono text-xl font-black tracking-wide text-[#111827] font-tabular sm:text-2xl">
                     {seriesOf(number) && (
-                      <span class="text-[#68736E]">{seriesOf(number)} </span>
+                      <span class="text-[#0B3B32]">{seriesOf(number)} </span>
                     )}
                     {number.displayNumber?.replace(/^[A-Za-z]{1,3}\s/, '')}
                   </p>
                   {number.location && (
-                    <p class="mt-1 inline-flex items-center gap-1 rounded bg-[#EEF3F1] px-2 py-0.5 text-[11px] font-bold text-[#0B3B32]">
-                      <MapPin className="h-3 w-3" />
+                    <p class="inline-flex w-fit items-center gap-1.5 rounded-md border border-[#E2E7E3] bg-white px-2.5 py-1 text-xs font-bold text-[#374151]">
+                      <MapPin className="h-3.5 w-3.5 text-[#0B3B32]" />
                       <span>{number.location}</span>
                     </p>
                   )}
@@ -184,24 +210,31 @@ function tierTitle(prize: Prize): string {
         ))}
 
         {endingTiers.length > 0 && (
-          <p class="flex justify-center pt-1">
-            <span class="rounded-full bg-[#0B5D45] px-5 py-1.5 text-center text-xs font-bold text-white sm:text-sm">
-              {t('home.chart.ending_banner')}
-            </span>
-          </p>
+          <div class="rounded-xl bg-[#0B3B32] px-4 py-3 text-center text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
+            {t('home.chart.ending_banner')}
+          </div>
         )}
 
         {endingTiers.map((prize) => (
-          <section class="rounded-xl border border-[#E2E7E3] bg-white px-4 py-4">
-            <h3 class="text-center text-base font-extrabold text-[#0B5D45] sm:text-lg">
-              {tierTitle(prize)}
-            </h3>
-            <p class="mt-0.5 text-center text-[11px] font-semibold italic text-[#C2410C]">
-              {prize.description || endingNote(prize)}
-            </p>
-            <ul class="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-8">
+          <section class="overflow-hidden rounded-2xl border border-[#D5DDD8] bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E7E3] bg-[#F4F5F2] px-5 py-3.5 sm:px-6">
+              <div>
+                <h3 class="text-base font-extrabold text-[#0B3B32] sm:text-lg">
+                  {prize.category?.trim() || 'Prize'}
+                </h3>
+                <p class="text-xs font-semibold text-[#52605A]">
+                  {prize.description || endingNote(prize)}
+                </p>
+              </div>
+              {prize.amount ? (
+                <span class="font-tabular rounded-lg bg-[#0B3B32] px-3 py-1 text-sm font-black text-white sm:text-base">
+                  {prizeAmount(prize.amount)}/-
+                </span>
+              ) : null}
+            </div>
+            <ul class="grid grid-cols-3 gap-2 p-4 sm:grid-cols-6 lg:grid-cols-8 sm:p-5">
               {(prize.winningNumbers ?? []).map((number) => (
-                <li class="rounded-md border border-[#E2E7E3] bg-[#F4F5F2] px-1.5 py-1 text-center font-mono text-xs font-bold text-[#17201D] font-tabular sm:text-sm">
+                <li class="rounded-lg border border-[#D5DDD8] bg-[#FAFAF8] px-2 py-2.5 text-center font-mono text-base font-extrabold text-[#111827] font-tabular sm:text-lg">
                   {number.displayNumber}
                 </li>
               ))}
@@ -212,7 +245,7 @@ function tierTitle(prize: Prize): string {
     )
   }
 
-  <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E7E3] bg-white px-4 py-3 text-[11px]">
+  <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-xs sm:text-sm">
     {isProvisional ? <span aria-hidden="true" /> : (
       <p class="flex items-start gap-1.5 text-[#5F6B66]">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B5D45]" />

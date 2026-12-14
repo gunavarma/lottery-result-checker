@@ -16,6 +16,10 @@ describe('WhatsApp Offer Popup Copy and Configuration', () => {
       expect(copy.cta).toBeTruthy();
       expect(copy.dismiss).toBeTruthy();
       expect(copy.eyebrow).toBeTruthy();
+      expect(copy.offerBadge).toBeTruthy();
+      expect(copy.offerPrice).toBe('₹50');
+      expect(copy.offerOriginalPrice).toBe('₹199');
+      expect(copy.offerPeriod).toBeTruthy();
     }
   });
 

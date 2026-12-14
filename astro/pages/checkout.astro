@@ -21,12 +21,12 @@ const head = constructMetadata({
 ---
 
 <BaseLayout head={head} locale="en" jsonLd={[getBreadcrumbSchema(breadcrumbs)]}>
-  <main class="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
-    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'WhatsApp subscription' }]} />
+  <div class="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
+    <Breadcrumbs items={[{ label: 'WhatsApp subscription' }]} />
     <header class="mx-auto max-w-3xl space-y-3 text-center">
-      <p class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#0B5D45]"><WhatsAppLogo className="h-5 w-5" /> KeralaDraws WhatsApp</p>
-      <h1 class="text-3xl font-extrabold tracking-tight text-[#10201D] sm:text-4xl">Lottery results, delivered to you</h1>
-      <p class="text-base leading-7 text-[#5F6B66]">Choose monthly billing or save with the annual plan. The result service shares published lottery information and checks tickets you provide; KeralaDraws does not sell lottery tickets or accept bets.</p>
+      <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#0B3B32]"><WhatsAppLogo className="h-5 w-5" /> KeralaDraws WhatsApp</p>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[#161D1A] sm:text-4xl">Lottery results, delivered to you</h1>
+      <p class="text-base leading-7 text-[#57635E]">Choose monthly billing or save with the annual plan. The result service shares published lottery information and checks tickets you provide; KeralaDraws does not sell lottery tickets or accept bets.</p>
     </header>
 
     <RazorpayMembershipCheckoutIsland client:load testMode={isRazorpayTestMode()} liveMode={!isRazorpayTestMode()} locale="en" />
@@ -36,5 +36,5 @@ const head = constructMetadata({
       <p>Razorpay will show the mandate amount and frequency during checkout. Your plan starts only after you approve the mandate. Future renewals are collected automatically according to the plan frequency. You can stop future renewals through your UPI app or bank mandate settings, or contact KeralaDraws support.</p>
       <p class="mt-2">WhatsApp alerts require your separate consent above. Message frequency depends on published results and your selected ticket checks. You can opt out of WhatsApp messages at any time.</p>
     </section>
-  </main>
+  </div>
 </BaseLayout>

@@ -215,6 +215,7 @@ export function verifyRazorpayWebhookSignature(rawBody: string, signature: strin
 export function getRazorpaySettingValue(name: string): string | undefined {
   if (isRazorpayTestMode()) {
     const testNameByLiveName: Record<string, string> = {
+      RAZORPAY_NEW_YEAR_PLAN_ID: 'RAZORPAY_TEST_NEW_YEAR_PLAN_ID',
       RAZORPAY_STANDARD_PLAN_ID: 'RAZORPAY_TEST_STANDARD_PLAN_ID',
       RAZORPAY_ANNUAL_PLAN_ID: 'RAZORPAY_TEST_ANNUAL_PLAN_ID',
     };

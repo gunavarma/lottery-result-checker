@@ -9,16 +9,16 @@ declare global {
   interface Window { Razorpay?: any }
 }
 
-type PlanCode = 'standard' | 'annual';
+type PlanCode = 'new_year' | 'standard' | 'annual';
 type Feedback = { kind: 'success' | 'error'; text: string } | null;
 
 const PLANS = [
-  { code: 'standard' as const, name: 'Standard', price: '₹199', cadence: 'per month', details: 'Monthly recurring payment' },
-  { code: 'annual' as const, name: 'Annual', price: '₹1,999', cadence: 'per year', details: 'Save ₹389 compared with 12 monthly payments' },
+  { code: 'new_year' as const, name: 'New Year Offer', price: '₹50', cadence: 'per month', details: 'Regular price ₹199 per month' },
+  { code: 'annual' as const, name: 'Annual', price: '₹1,999', cadence: 'per year', details: 'One annual recurring payment' },
 ];
 
 export function RazorpayMembershipCheckout({ testMode = false, locale = 'en' }: { testMode?: boolean; liveMode?: boolean; locale?: Language }) {
-  const [plan, setPlan] = useState<PlanCode>('standard');
+  const [plan, setPlan] = useState<PlanCode>('new_year');
   const [phone, setPhone] = useState('+91 ');
   const [email, setEmail] = useState('');
   const [whatsappConsent, setWhatsappConsent] = useState(false);
@@ -125,12 +125,12 @@ export function RazorpayMembershipCheckout({ testMode = false, locale = 'en' }: 
   };
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-[#E2E7E3] bg-white p-5 shadow-sm sm:p-8">
+    <section className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-[#E3E7E4] bg-white p-5 sm:p-8">
       <div className="space-y-2">
         {testMode && <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900">Test mode is on. Payments here are simulated and will not charge you.</p>}
-        <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B5D45]"><ShieldCheck size={17} /> Secure recurring checkout</span>
-        <h2 className="text-2xl font-bold text-[#10201D]">Choose your result alerts plan</h2>
-        <p className="text-sm leading-6 text-[#5F6B66]">Get Kerala lottery result updates and ticket-checking alerts on WhatsApp after you opt in.</p>
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0B3B32]"><ShieldCheck size={16} /> Secure recurring checkout</span>
+        <h2 className="text-2xl font-extrabold tracking-tight text-[#161D1A]">Choose your result alerts plan</h2>
+        <p className="text-sm leading-6 text-[#57635E]">Get Kerala lottery result updates and ticket-checking alerts on WhatsApp after you opt in.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -140,44 +140,50 @@ export function RazorpayMembershipCheckout({ testMode = false, locale = 'en' }: 
             type="button"
             onClick={() => setPlan(item.code)}
             aria-pressed={plan === item.code}
-            className={`rounded-2xl border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${plan === item.code ? 'border-[#0B5D45] bg-[#F1F8F4] ring-2 ring-[#0B5D45]/15' : 'border-[#E2E7E3] hover:border-[#AEBBB4]'}`}
+            className={`cursor-pointer rounded-xl border p-5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${plan === item.code ? 'border-[#0B3B32] bg-[#F4F7F5] ring-1 ring-[#0B3B32]' : 'border-[#E3E7E4] bg-white hover:border-[#AEBBB4]'}`}
           >
-            <span className="flex items-center justify-between text-sm font-semibold text-[#10201D]">{item.name}{plan === item.code && <CheckCircle2 size={18} className="text-[#0B5D45]" />}</span>
-            <span className="mt-3 block text-3xl font-extrabold text-[#10201D]">{item.price}<span className="ml-1 text-sm font-medium text-[#5F6B66]">{item.cadence}</span></span>
-            <span className="mt-2 block text-xs text-[#5F6B66]">{item.details}</span>
+            <span className="flex items-center justify-between text-sm font-bold text-[#161D1A]">{item.name}{plan === item.code && <CheckCircle2 size={18} className="text-[#0B3B32]" />}</span>
+            <span className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 font-tabular">
+              <span className="text-3xl font-extrabold text-[#161D1A]">{item.price}</span>
+              <span className="text-sm font-medium text-[#57635E]">/ {item.cadence.replace(/^per\s+/i, '')}</span>
+              {item.code === 'new_year' && (
+                <del className="text-sm font-semibold text-[#57635E] line-through decoration-2">₹199 / month</del>
+              )}
+            </span>
+            <span className="mt-2 block text-xs text-[#57635E]">{item.details}</span>
           </button>
         ))}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1.5 text-sm font-medium text-[#24332D]">
+        <label className="space-y-1.5 text-sm font-medium text-[#161D1A]">
           WhatsApp number
-          <input value={phone} onChange={(event) => setPhone(event.target.value)} type="tel" autoComplete="tel" placeholder="+91 98765 43210" className="w-full rounded-xl border border-[#D8E0DB] px-4 py-3 outline-none focus:border-[#0B5D45]" />
+          <input value={phone} onChange={(event) => setPhone(event.target.value)} type="tel" autoComplete="tel" placeholder="+91 98765 43210" className="w-full rounded-xl border border-[#D8E0DB] bg-white px-4 py-3 text-[#161D1A] focus:border-[#0B3B32]" />
         </label>
-        <label className="space-y-1.5 text-sm font-medium text-[#24332D]">
-          Email <span className="font-normal text-[#75817B]">(optional)</span>
-          <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#D8E0DB] px-4 py-3 outline-none focus:border-[#0B5D45]" />
+        <label className="space-y-1.5 text-sm font-medium text-[#161D1A]">
+          Email <span className="font-normal text-[#57635E]">(optional)</span>
+          <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" placeholder="you@example.com" className="w-full rounded-xl border border-[#D8E0DB] bg-white px-4 py-3 text-[#161D1A] focus:border-[#0B3B32]" />
         </label>
       </div>
 
-      <div className="space-y-3 rounded-2xl bg-[#F7F8F6] p-4 text-sm leading-6 text-[#394740]">
+      <div className="space-y-3 rounded-xl border border-[#E3E7E4] bg-[#FAFAF8] p-4 text-sm leading-6 text-[#161D1A]">
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" checked={recurringConsent} onChange={(event) => setRecurringConsent(event.target.checked)} className="mt-1 accent-[#0B5D45]" />
-          <span>I authorize Razorpay to collect <strong>{PLANS.find((item) => item.code === plan)?.price} {plan === 'standard' ? 'monthly' : 'yearly'}</strong> through a recurring UPI, card, or bank mandate. I understand I must approve the mandate in Razorpay checkout and can cancel future renewals through the mandate provider or KeralaDraws support.</span>
+          <input type="checkbox" checked={recurringConsent} onChange={(event) => setRecurringConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-[#0B3B32]" />
+          <span>I authorize Razorpay to collect <strong>{PLANS.find((item) => item.code === plan)?.price} {plan === 'annual' ? 'yearly' : 'monthly'}</strong> through a recurring UPI, card, or bank mandate. I understand I must approve the mandate in Razorpay checkout and can cancel future renewals through the mandate provider or KeralaDraws support.</span>
         </label>
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} className="mt-1 accent-[#0B5D45]" />
+          <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-[#0B3B32]" />
           <span>I agree to receive KeralaDraws lottery result and ticket-checking messages on WhatsApp at the number above. I can opt out at any time.</span>
         </label>
       </div>
 
       {feedback && (
-        <div role="status" className={`rounded-xl p-4 text-sm ${feedback.kind === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
+        <div role="status" className={`rounded-xl border p-4 text-sm ${feedback.kind === 'success' ? 'border-[#C9D7D0] bg-[#EDF6F2] text-[#0B3B32]' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>
           {feedback.text}
         </div>
       )}
 
-      <button type="button" onClick={startCheckout} disabled={busy || !phone.trim()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B5D45] px-5 py-3.5 font-semibold text-white transition hover:bg-[#084936] disabled:cursor-not-allowed disabled:opacity-60">
+      <button type="button" onClick={startCheckout} disabled={busy || !phone.trim()} className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0B3B32] px-5 py-3.5 font-bold text-white transition-colors hover:bg-[#082B24] disabled:cursor-not-allowed disabled:opacity-60">
         {busy ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
         {busy ? 'Opening secure checkout…' : 'Continue to Razorpay'}
       </button>

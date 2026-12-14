@@ -64,7 +64,6 @@ export default function NewsArticlePage({ slug }: { slug: string }) {
 
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'News & Updates', href: '/news' },
           { label: article.category },
         ]}
@@ -110,9 +109,9 @@ export default function NewsArticlePage({ slug }: { slug: string }) {
       </div>
 
       {/* Article Content */}
-      <article className="prose prose-slate max-w-none text-[#17201D] leading-relaxed space-y-5 text-sm sm:text-base">
+      <article className="prose prose-slate max-w-[72ch] text-[#161D1A] leading-7 space-y-5 text-[15px] sm:text-base">
         {article.content.map((paragraph, index) => (
-          <p key={index} className="text-[#17201D] leading-relaxed">
+          <p key={index} className="text-[#161D1A] leading-7">
             {paragraph}
           </p>
         ))}

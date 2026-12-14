@@ -92,13 +92,13 @@ const secondaryNews = allNews.filter((article) => article.id !== featuredArticle
     <div class="min-w-0 flex-1 space-y-4">
       {/* Page heading. The title/meta tags are unchanged; this H1 carries the
           same query as the tag above it and is the only H1 on the page. */}
-      <header class="space-y-1.5">
+      <header class="space-y-2">
         <h1
-          class="text-xl font-extrabold tracking-tight text-[#17201D] sm:text-2xl lg:text-[28px] lg:leading-tight"
+          class="text-2xl font-extrabold tracking-tight text-[#111827] sm:text-3xl lg:text-[32px] lg:leading-tight"
         >
           {t('home.h1.title')}
         </h1>
-        <p class="text-xs leading-relaxed text-[#5F6B66] sm:text-[13px]">
+        <p class="text-sm leading-relaxed text-[#374151] sm:text-base">
           {t('home.h1.intro')}
         </p>
       </header>
@@ -114,11 +114,11 @@ const secondaryNews = allNews.filter((article) => article.id !== featuredArticle
 
       <HomeLatestResult locale={locale} draw={displayDraw} isToday={isToday} />
 
+      <HomeCheckTools locale={locale} lotteries={schemeChoices} />
+
       <HomePrizeChart locale={locale} draw={displayDraw} />
 
       <WhatsAppAlertCard locale={locale} />
-
-      <HomeCheckTools locale={locale} lotteries={schemeChoices} />
 
       {/* Historical lookup: the date/scheme finder, unchanged from before but
           now labelled and framed as what it is. */}

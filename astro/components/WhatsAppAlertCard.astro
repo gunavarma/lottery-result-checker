@@ -33,25 +33,25 @@ const plan = isChecker ? 'ticket_checker_prompt' : 'inline_card';
 
 <aside
   aria-label={copy.eyebrow}
-  class={`rounded-2xl sm:rounded-3xl border border-[#0B3B32]/20 bg-gradient-to-r from-[#0B3B32] via-[#0D463B] to-[#082E26] p-5 sm:p-6 text-white shadow-sm transition-shadow motion-reduce:transition-none ${className}`}
+  class={`rounded-2xl border border-[#D3DFD9] bg-[#F4F7F5] p-5 sm:p-6 text-[#161D1A] ${className}`}
 >
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 sm:gap-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-6">
     {/* Content area */}
     <div class="space-y-1.5 min-w-0 flex-1">
-      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A7F3D0]">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0B3B32]">
         <WhatsAppLogo className="h-4 w-4 shrink-0" />
         <span class="truncate">{copy.eyebrow}</span>
       </div>
 
-      <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight leading-snug">
+      <h3 class="text-base sm:text-lg font-extrabold text-[#161D1A] tracking-tight leading-snug">
         {copy.title}
       </h3>
 
-      <p class="text-xs sm:text-sm text-white/85 leading-relaxed max-w-2xl">
+      <p class="text-xs sm:text-sm text-[#57635E] leading-relaxed max-w-2xl">
         {copy.description}
       </p>
 
-      <p class="text-[11px] text-white/60 leading-normal pt-0.5">
+      <p class="text-[11px] text-[#57635E] leading-normal pt-0.5">
         {copy.note}
       </p>
     </div>
@@ -62,7 +62,7 @@ const plan = isChecker ? 'ticket_checker_prompt' : 'inline_card';
         href={checkoutHref}
         data-wa-plan={plan}
         data-wa-lottery={lotteryName}
-        class="kd-wa-alert-btn inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-xs sm:text-sm font-extrabold text-[#073629] shadow-md transition-colors hover:bg-[#20BD5A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+        class="kd-wa-alert-btn inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#0B3B32] px-5 py-3 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-[#082B24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B3B32]"
       >
         <WhatsAppLogo className="h-4 w-4 shrink-0" />
         <span>{copy.cta}</span>

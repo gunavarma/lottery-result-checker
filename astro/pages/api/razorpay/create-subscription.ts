@@ -12,7 +12,7 @@ export const prerender = false;
 type BillingEnv = { WHATSAPP_DATA_ENCRYPTION_KEY?: string };
 
 const BodySchema = z.object({
-  plan: z.enum(['standard', 'annual', 'live_test']),
+  plan: z.enum(['new_year', 'standard', 'annual', 'live_test']),
   phone: z.string().min(1).max(40),
   watchlistUserId: z.string().regex(/^dev_[a-z0-9]{1,32}$/).optional(),
   email: z.string().email().max(254).optional().or(z.literal('')),

@@ -69,7 +69,7 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E7E3] shadow-xs">
+      <header className="sticky top-0 z-40 bg-white border-b border-[#E3E7E4]">
         {/* Scrolling WhatsApp alert promotion in the top information bar. */}
         <div className="bg-[#0B3B32] text-white/90 text-[11px] py-1.5 px-4 font-medium">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -138,10 +138,11 @@ export function Navbar({
                   <Link
                     key={item.href}
                     href={href(item.href)}
-                    className={`h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                       isActive
-                        ? 'bg-[#0B3B32] text-white shadow-xs'
-                        : 'text-[#17201D] hover:text-[#0B3B32] hover:bg-[#F1F4F2]'
+                        ? 'bg-[#0B3B32] text-white'
+                        : 'text-[#161D1A] hover:text-[#0B3B32] hover:bg-[#F4F5F2]'
                     }`}
                   >
                     {isWhatsApp && <WhatsAppLogo className="h-4 w-4 shrink-0" />}
@@ -163,7 +164,7 @@ export function Navbar({
             <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
               <Link
                 href={href('/ticket-checker')}
-                className="h-9 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#E9730C] px-3 xl:px-3.5 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-95 whitespace-nowrap shrink-0"
+                className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-[#0B3B32] bg-[#EDF3F0] px-3 xl:px-3.5 text-xs font-bold text-[#0B3B32] transition-colors hover:bg-[#0B3B32] hover:text-white whitespace-nowrap shrink-0"
               >
                 <ScanLine className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('chrome.scan_ticket')}</span>
@@ -229,8 +230,8 @@ export function Navbar({
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#E2E7E3] bg-white px-4 pt-3 pb-6 space-y-1 shadow-lg animate-fadeIn">
-            <div className="pb-3 border-b border-[#E2E7E3] mb-1">
+          <div className="lg:hidden border-t border-[#E3E7E4] bg-white px-4 pt-3 pb-6 space-y-1">
+            <div className="pb-3 border-b border-[#E3E7E4] mb-1">
               <LanguageSelector variant="drawer" />
             </div>
             <div className="space-y-0.5">
@@ -240,18 +241,19 @@ export function Navbar({
                   <Link
                     key={item.href}
                     href={href(item.href)}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                    className={`flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-bold transition-colors ${
                       isActive
                         ? 'bg-[#0B3B32] text-white'
-                        : 'text-[#17201D] hover:bg-[#F7F7F4]'
+                        : 'text-[#161D1A] hover:bg-[#F4F5F2]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
                       {item.href === '/checkout' && <WhatsAppLogo className="h-5 w-5" />}
                       {item.label}
                     </span>
-                    <ChevronRight className="w-4 h-4 text-[#68736E]" />
+                    <ChevronRight className={`w-4 h-4 ${isActive ? 'text-white/80' : 'text-[#57635E]'}`} />
                   </Link>
                 );
               })}
@@ -259,13 +261,13 @@ export function Navbar({
             <Link
               href={href('/ticket-checker')}
               onClick={() => setMobileMenuOpen(false)}
-              className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#E9730C] px-4 py-3 text-sm font-bold text-white"
+              className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-[#0B3B32] hover:bg-[#082B24] px-4 py-3 text-sm font-bold text-white transition-colors"
             >
               <ScanLine className="w-4 h-4" />
               <span>{t('chrome.scan_ticket')}</span>
             </Link>
-            <div className="pt-3 mt-2 border-t border-[#E2E7E3] flex items-center gap-1.5 text-xs text-[#68736E] px-2">
-              <ShieldCheck className="w-4 h-4 text-[#16845B]" />
+            <div className="pt-3 mt-2 border-t border-[#E3E7E4] flex items-center gap-1.5 text-xs text-[#57635E] px-2">
+              <ShieldCheck className="w-4 h-4 text-[#0B5D45]" />
               <span>{t('chrome.lotis_sync_short')}</span>
             </div>
           </div>
@@ -275,7 +277,7 @@ export function Navbar({
       {/* Mobile Bottom Nav */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E7E3] py-2 px-3 flex items-center justify-around lg:hidden shadow-lg"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E3E7E4] py-2 px-3 flex items-center justify-around lg:hidden"
       >
         <Link
           href={href('/')}

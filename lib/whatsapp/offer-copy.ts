@@ -16,6 +16,10 @@ export const WHATSAPP_OFFER_COPY: Record<Language, {
   dismiss: string;
   close: string;
   note: string;
+  offerBadge: string;
+  offerPrice: string;
+  offerOriginalPrice: string;
+  offerPeriod: string;
 }> = {
   en: {
     eyebrow: 'KeralaDraws WhatsApp alerts',
@@ -33,6 +37,10 @@ export const WHATSAPP_OFFER_COPY: Record<Language, {
     dismiss: 'Not now',
     close: 'Close subscription offer',
     note: 'Independent information service, not affiliated with Kerala State Lotteries. Ticket checks are for reference; verify results with the official gazette.',
+    offerBadge: 'New Year Offer',
+    offerPrice: '₹50',
+    offerOriginalPrice: '₹199',
+    offerPeriod: 'per month',
   },
   ml: {
     eyebrow: 'KeralaDraws WhatsApp അറിയിപ്പുകൾ',
@@ -50,6 +58,10 @@ export const WHATSAPP_OFFER_COPY: Record<Language, {
     dismiss: 'ഇപ്പോൾ വേണ്ട',
     close: 'സബ്സ്ക്രിപ്ഷൻ ഓഫർ അടയ്ക്കുക',
     note: 'കേരള സംസ്ഥാന ഭാഗ്യക്കുറി വകുപ്പുമായി ബന്ധമില്ലാത്ത സ്വതന്ത്ര വിവര സേവനം. ടിക്കറ്റ് പരിശോധന വിവരങ്ങൾക്കായി മാത്രം; ഔദ്യോഗിക ഗസറ്റിൽ ഫലം ഉറപ്പാക്കുക.',
+    offerBadge: 'പുതുവത്സര ഓഫർ',
+    offerPrice: '₹50',
+    offerOriginalPrice: '₹199',
+    offerPeriod: 'പ്രതിമാസം',
   },
   ta: {
     eyebrow: 'KeralaDraws WhatsApp அறிவிப்புகள்',
@@ -67,6 +79,10 @@ export const WHATSAPP_OFFER_COPY: Record<Language, {
     dismiss: 'இப்போது வேண்டாம்',
     close: 'சந்தா சலுகையை மூடு',
     note: 'கேரள மாநில லாட்டரியுடன் இணைக்கப்படாத சுயாதீன தகவல் சேவை. சீட்டு சரிபார்ப்பு தகவலுக்காக மட்டுமே; அதிகாரப்பூர்வ அரசிதழில் முடிவை உறுதிப்படுத்தவும்.',
+    offerBadge: 'புத்தாண்டு சலுகை',
+    offerPrice: '₹50',
+    offerOriginalPrice: '₹199',
+    offerPeriod: 'மாதத்திற்கு',
   },
   hi: {
     eyebrow: 'KeralaDraws WhatsApp अलर्ट',
@@ -84,6 +100,10 @@ export const WHATSAPP_OFFER_COPY: Record<Language, {
     dismiss: 'अभी नहीं',
     close: 'सब्सक्रिप्शन ऑफ़र बंद करें',
     note: 'यह केरल राज्य लॉटरी से संबद्ध नहीं, स्वतंत्र सूचना सेवा है। टिकट जाँच केवल जानकारी के लिए है; आधिकारिक गजट में नतीजे की पुष्टि करें।',
+    offerBadge: 'नए साल का ऑफ़र',
+    offerPrice: '₹50',
+    offerOriginalPrice: '₹199',
+    offerPeriod: 'प्रति माह',
   },
 };
 

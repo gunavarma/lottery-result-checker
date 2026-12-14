@@ -36,7 +36,6 @@ export default function GuidesIndexPage() {
 
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'Guides & Knowledge Base' },
         ]}
       />

@@ -1,4 +1,13 @@
 export const RAZORPAY_MEMBERSHIP_PLANS = {
+  new_year: {
+    code: 'new_year',
+    name: 'New Year Offer',
+    priceRupees: 50,
+    period: 'monthly',
+    interval: 1,
+    totalCount: 100,
+    envName: 'RAZORPAY_NEW_YEAR_PLAN_ID',
+  },
   standard: {
     code: 'standard',
     name: 'Standard',

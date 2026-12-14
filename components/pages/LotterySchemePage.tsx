@@ -52,14 +52,13 @@ export default function LotterySchemePage({ lottery }: { lottery: any }) {
 
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'Previous Results', href: '/previous-results' },
           { label: lottery.name },
         ]}
       />
 
       {/* Scheme Hero Header */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 lg:p-10 border border-[#E2E7E3] shadow-sm space-y-6">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 lg:p-10 border border-[#E2E7E3] space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[#E2E7E3] pb-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">

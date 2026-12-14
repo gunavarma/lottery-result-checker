@@ -13,17 +13,19 @@
  * draw is today's; before it, this card is yesterday's, and saying so is more
  * honest than showing an empty shell for a draw that has not happened yet.
  */
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import {
   drawResultHref,
   dateArchiveHref,
   formatDdMmYyyy,
   formatIstTimestamp,
+  groupPrizes,
+  prizeAmountShort,
   seriesCodes,
   type DrawReference,
   type Prize,
 } from './home-format';
-import { createTranslator, localizedWeekday } from '@/lib/i18n/server';
+import { createTranslator, localizedWeekday, localizeWeekdayName } from '@/lib/i18n/server';
 import type { Language } from '@/lib/translations';
 
 interface Props {
@@ -50,6 +52,8 @@ const { t, tf } = createTranslator(locale);
 const resultHref = drawResultHref(draw);
 const archiveHref = dateArchiveHref(draw?.drawDate);
 const codes = seriesCodes(draw?.prizes);
+const { headline: firstPrize } = groupPrizes(draw?.prizes);
+const firstWinner = firstPrize?.winningNumbers?.[0] ?? null;
 const isProvisional = (draw?.verificationLevel ?? 'OFFICIAL') === 'PROVISIONAL';
 const updatedAt = formatIstTimestamp(draw?.updatedAt ?? draw?.verifiedAt ?? draw?.publishedAt);
 
@@ -58,7 +62,11 @@ const metaBoxes = [
   { label: t('home.latest.meta_draw_date'), value: formatDdMmYyyy(draw?.drawDate) },
   {
     label: t('home.latest.meta_draw_day'),
-    value: localizedWeekday(draw?.drawDate, locale) || draw?.lottery?.code || '—',
+    value:
+      localizedWeekday(draw?.drawDate, locale) ||
+      localizeWeekdayName(draw?.lottery?.drawDay, locale) ||
+      draw?.lottery?.code ||
+      '—',
   },
   {
     label: t('home.latest.meta_update_time'),
@@ -71,54 +79,75 @@ const metaBoxes = [
   draw ? (
     <section
       id="latest-result"
-      class="overflow-hidden rounded-xl border border-[#0A4E3A]/30 bg-gradient-to-br from-[#0F7B4F] via-[#0B5D45] to-[#0A4A38] text-white shadow-sm"
+      class="overflow-hidden rounded-2xl border border-[#082B24] bg-[#0B3B32] text-white"
     >
-      <div class="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+      <div class="space-y-4 px-5 py-5 sm:px-7 sm:py-6">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded bg-black/25 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#9EE6BE] font-tabular">
+          <span class="rounded-md bg-[#FAF6ED] px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#0B3B32] font-tabular">
             {isToday ? t('home.latest.badge_today') : t('home.latest.badge_latest')}
           </span>
           <span
-            class={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider font-tabular ${
-              isProvisional ? 'bg-[#C59B27]/25 text-[#F5DFA0]' : 'bg-white/10 text-white/80'
+            class={`rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider font-tabular ${
+              isProvisional
+                ? 'border border-[#C69A3A]/60 bg-[#FAF6ED] text-[#8A5A00]'
+                : 'border border-white/20 bg-white/10 text-white'
             }`}
           >
             {isProvisional ? t('home.latest.provisional') : t('home.latest.official')}
           </span>
         </div>
 
-        <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">
+        <h2 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
           {tf('home.latest.heading', {
             name: draw.lottery?.name ?? '',
             draw: draw.drawNumber ?? '',
           })}
         </h2>
 
-        <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {firstWinner?.displayNumber && (
+          <div class="flex flex-col gap-3 rounded-xl border border-[#C69A3A]/55 bg-[#082B24] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-[#F0D58E] font-tabular">
+                {firstPrize?.category || '1st Prize'}{firstPrize?.amount ? ` · ${prizeAmountShort(firstPrize.amount)}` : ''}
+              </p>
+              <p class="mt-1 font-mono text-3xl font-black tracking-wider text-white font-tabular sm:text-4xl">
+                {firstWinner.displayNumber}
+              </p>
+            </div>
+            {firstWinner.location && (
+              <span class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-white">
+                <MapPin className="h-4 w-4 text-[#F0D58E]" />
+                <span>{firstWinner.location}</span>
+              </span>
+            )}
+          </div>
+        )}
+
+        <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {metaBoxes.map((box) => (
-            <div class="rounded-lg border border-white/10 bg-white/10 px-3 py-2">
-              <dt class="text-[9px] font-bold uppercase tracking-wider text-white/60 font-tabular">
+            <div class="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
+              <dt class="text-[11px] font-bold uppercase tracking-wider text-white/75 font-tabular">
                 {box.label}
               </dt>
-              <dd class="mt-0.5 text-sm font-bold font-tabular">{box.value}</dd>
+              <dd class="mt-0.5 text-sm font-extrabold text-white font-tabular sm:text-base">{box.value}</dd>
             </div>
           ))}
         </dl>
 
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm font-bold">
           {resultHref && (
             <a
               href={resultHref}
-              class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[#0B3B32] transition-colors hover:bg-[#E9F3EE]"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[#083B2E] shadow-xs transition-colors hover:bg-[#ECFDF5]"
             >
               <span>{t('home.latest.view_full')}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-4 w-4" />
             </a>
           )}
           {archiveHref && (
             <a
               href={archiveHref}
-              class="inline-flex items-center gap-1.5 text-white/85 hover:text-white hover:underline"
+              class="inline-flex items-center gap-1.5 text-white/95 hover:text-white hover:underline"
             >
               <span>{tf('home.latest.all_draws', { date: formatDdMmYyyy(draw.drawDate) })}</span>
             </a>
@@ -126,7 +155,7 @@ const metaBoxes = [
         </div>
 
         {updatedAt && (
-          <p class="text-[10px] text-white/60">
+          <p class="text-xs text-white/75">
             {tf('home.latest.updated', { timestamp: updatedAt })}
           </p>
         )}
@@ -134,13 +163,13 @@ const metaBoxes = [
 
       {
         codes.length > 0 && (
-          <div class="border-t border-white/10 bg-black/15 px-4 py-3 sm:px-6">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-white/60 font-tabular">
+          <div class="border-t border-white/15 bg-[#062B22] px-5 py-3.5 sm:px-7">
+            <p class="text-xs font-bold uppercase tracking-wider text-white/80 font-tabular">
               {t('home.latest.series_codes')}
             </p>
-            <ul class="mt-1.5 flex flex-wrap gap-1.5">
+            <ul class="mt-2 flex flex-wrap gap-2">
               {codes.map((code) => (
-                <li class="rounded border border-white/15 bg-white/10 px-2 py-0.5 text-xs font-bold font-mono font-tabular">
+                <li class="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-sm font-extrabold font-mono text-white font-tabular">
                   {code}
                 </li>
               ))}

@@ -262,16 +262,16 @@ export function TicketChecker({
             </p>
           </div>
         ) : (
-          <div className="flex items-center justify-between pb-3 border-b border-[#E2E7E3]">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E3E7E4]">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#E9F3EE] text-[#0B3B32] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-[#EDF3F0] text-[#0B3B32] flex items-center justify-center shrink-0">
                 <Ticket className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#17201D]">
+                <h2 className="text-base sm:text-lg font-extrabold text-[#161D1A]">
                   Verify Ticket Numbers
                 </h2>
-                <p className="text-xs text-[#68736E]">
+                <p className="text-xs text-[#57635E]">
                   Select draw date and enter your ticket digits to check
                 </p>
               </div>
@@ -282,9 +282,9 @@ export function TicketChecker({
                 markCheckerOpened();
                 setScannerOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0B3B32] hover:bg-[#16845B] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-[#0B3B32] bg-[#EDF3F0] hover:bg-[#0B3B32] text-[#0B3B32] hover:text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <Camera className="w-4 h-4 text-[#C8A45D]" />
+              <Camera className="w-4 h-4" />
               <span className="hidden sm:inline">{t('ticket.scan_btn', 'Scan with Camera')}</span>
               <span className="sm:hidden">{t('ticket.scan', 'Scan')}</span>
             </button>
@@ -344,7 +344,7 @@ export function TicketChecker({
                       }
                       if (errorMsg) setErrorMsg(null);
                     }}
-                    className="w-full px-3.5 py-3 rounded-xl border border-[#E2E7E3] bg-[#F7F7F4] text-xs font-bold text-[#17201D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32] transition-colors cursor-pointer"
+                    className="w-full px-3.5 py-3.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-sm font-bold text-[#111827] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B5D45] transition-colors cursor-pointer"
                   >
                     <option value="">{t('ticket.all_dates', 'All Recent Draws (Default)')}</option>
                     {availableDates.slice(0, 30).map((d, idx) => (
@@ -371,13 +371,13 @@ export function TicketChecker({
                   <input
                     id="ticket-number-input"
                     type="text"
-                    placeholder={t('ui.enter_ticket_number', 'e.g. 320327, SK 320327, 0266')}
+                    placeholder="e.g. 320327 or 0266"
                     value={ticketInput}
                     onChange={(e) => {
                       setTicketInput(e.target.value);
                       if (errorMsg) setErrorMsg(null);
                     }}
-                    className="w-full px-4 py-3 rounded-xl border border-[#E2E7E3] bg-[#F7F7F4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32] text-sm sm:text-base text-[#17201D] font-mono font-bold tracking-wider placeholder:font-sans placeholder:font-normal placeholder:text-[#68736E] transition-colors"
+                    className="w-full px-4 py-3.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32] text-base text-[#111827] font-mono font-extrabold tracking-wider placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-[#64748B] transition-colors"
                   />
                   {ticketInput && (
                     <button
@@ -395,7 +395,7 @@ export function TicketChecker({
                   <button
                     type="submit"
                     disabled={singleLoading || ticketInput.trim().length < 3}
-                    className="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-[#0B3B32] hover:bg-[#16845B] disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors flex items-center justify-center gap-2 font-tabular cursor-pointer min-h-[46px]"
+                    className="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-[#0B3B32] hover:bg-[#082B24] disabled:opacity-50 text-white font-extrabold text-sm sm:text-base transition-colors flex items-center justify-center gap-2 font-tabular cursor-pointer min-h-[48px]"
                   >
                     {singleLoading ? (
                       <>
@@ -416,10 +416,10 @@ export function TicketChecker({
                       markCheckerOpened();
                       setScannerOpen(true);
                     }}
-                    className="px-4 py-3 rounded-xl bg-[#F1F4F2] hover:bg-[#E2E7E3] text-[#0B3B32] border border-[#D8E0DB] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[46px]"
+                    className="px-4 py-3.5 rounded-xl bg-[#EDF3F0] hover:bg-[#0B3B32] text-[#0B3B32] hover:text-white border border-[#0B3B32] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[48px]"
                     title="Scan ticket with camera or upload photo"
                   >
-                    <Camera className="w-4 h-4 text-[#0B3B32]" />
+                    <Camera className="w-4 h-4" />
                     <span>{t('ticket.scan', 'Scan')}</span>
                   </button>
                 </div>

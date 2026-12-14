@@ -47,7 +47,6 @@ export default function NewsPage({ videos, locale = 'en' }: NewsPageProps) {
 
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
           { label: 'Lottery News & Official Updates' },
         ]}
       />

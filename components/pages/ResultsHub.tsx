@@ -136,7 +136,6 @@ export function ResultsHubPage({
 
       <Breadcrumbs
         items={[
-          { label: t('results.home'), href: '/' },
           { label: t('results.breadcrumb_results') },
         ]}
       />
