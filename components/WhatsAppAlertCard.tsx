@@ -53,25 +53,25 @@ export function WhatsAppAlertCard({
   return (
     <aside
       aria-label={copy.eyebrow}
-      className={`rounded-2xl border border-[#D3DFD9] bg-[#F4F7F5] p-5 sm:p-6 text-[#161D1A] ${className}`}
+      className={`rounded-2xl border border-emerald-200/90 bg-gradient-to-r from-emerald-50/80 via-white to-white p-5 sm:p-6 text-slate-900 shadow-[0_4px_16px_-6px_rgba(6,78,59,0.1)] ${className}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-6">
         {/* Content area */}
         <div className="space-y-1.5 min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0B3B32]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100/80 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#064E3B]">
             <WhatsAppLogo className="h-4 w-4 shrink-0" />
             <span className="truncate">{copy.eyebrow}</span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-extrabold text-[#161D1A] tracking-tight leading-snug">
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-950 tracking-tight leading-snug pt-0.5">
             {copy.title}
           </h3>
 
-          <p className="text-xs sm:text-sm text-[#57635E] leading-relaxed max-w-2xl">
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
             {copy.description}
           </p>
 
-          <p className="text-[11px] text-[#57635E] leading-normal pt-0.5">
+          <p className="text-[11px] text-slate-500 leading-normal pt-0.5">
             {copy.note}
           </p>
         </div>
@@ -81,7 +81,7 @@ export function WhatsAppAlertCard({
           <a
             href={checkoutHref}
             onClick={handleClick}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#0B3B32] px-5 py-3 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-[#082B24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B3B32]"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#043B2C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B]"
           >
             <WhatsAppLogo className="h-4 w-4 shrink-0" />
             <span>{copy.cta}</span>

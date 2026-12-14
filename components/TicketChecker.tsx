@@ -134,7 +134,8 @@ export function TicketChecker({
     }
 
     setSingleLoading(true);
-    setHasSearchedSingle(true);
+    setHasSearchedSingle(false);
+    setSingleResults(null);
     setBatchResults(null);
     setBatchSummary(null);
     setErrorMsg(null);
@@ -166,6 +167,7 @@ export function TicketChecker({
       setSingleResults([]);
     } finally {
       setSingleLoading(false);
+      setHasSearchedSingle(true);
     }
   };
 
@@ -228,33 +230,20 @@ export function TicketChecker({
 
   return (
     <div
-      className={`bg-white rounded-3xl ${
+      className={`bg-white rounded-[1.5rem] border border-[#DDE5DE] shadow-[0_4px_18px_rgba(24,35,29,0.045)] ${
         compact
-          ? 'p-4 sm:p-5 border border-[#E2E7E3] shadow-xs space-y-4'
-          : 'p-6 sm:p-8 lg:p-10 border border-[#E2E7E3] shadow-xs space-y-6'
+          ? 'p-5 sm:p-6 space-y-4'
+          : 'p-6 sm:p-8 lg:p-10 space-y-6'
       }`}
     >
       <div onFocusCapture={markCheckerOpened} className={compact ? 'space-y-4' : 'space-y-6'}>
         {/* Card Header / Toolbar */}
         {compact ? (
-          <div className="border-b border-[#E2E7E3] pb-3 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#17201D] tracking-tight">
-                {t('ticket.heading', 'Check Your Tickets')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  markCheckerOpened();
-                  setScannerOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B3B32] hover:bg-[#16845B] text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Camera className="w-3.5 h-3.5 text-[#C8A45D]" />
-                <span>{t('ticket.scan', 'Scan')}</span>
-              </button>
-            </div>
-            <p className="text-xs text-[#68736E]">
+          <div className="border-b border-[#DDE5DE] pb-4 space-y-1.5">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#18231D] tracking-tight">
+              {t('ticket.heading', 'Check Your Tickets')}
+            </h2>
+            <p className="text-sm leading-6 text-[#5E6B63]">
               {t(
                 'ticket.subheading',
                 'Enter your ticket number or scan with camera to verify against official results.'
@@ -262,32 +251,18 @@ export function TicketChecker({
             </p>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E3E7E4]">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#EDF3F0] text-[#0B3B32] flex items-center justify-center shrink-0">
-                <Ticket className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#161D1A]">
-                  Verify Ticket Numbers
-                </h2>
-                <p className="text-xs text-[#57635E]">
-                  Select draw date and enter your ticket digits to check
-                </p>
-              </div>
+          <div className="flex items-center gap-3 pb-5 border-b border-[#DDE5DE]">
+            <div className="w-11 h-11 rounded-2xl bg-[#EAF3EC] border border-[#DDE5DE] text-[#21664D] flex items-center justify-center shrink-0">
+              <Ticket className="w-5 h-5" />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                markCheckerOpened();
-                setScannerOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-[#0B3B32] bg-[#EDF3F0] hover:bg-[#0B3B32] text-[#0B3B32] hover:text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
-            >
-              <Camera className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('ticket.scan_btn', 'Scan with Camera')}</span>
-              <span className="sm:hidden">{t('ticket.scan', 'Scan')}</span>
-            </button>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#18231D] tracking-tight">
+                Verify Ticket Numbers
+              </h2>
+              <p className="text-sm leading-6 text-[#5E6B63]">
+                Select draw date and enter your ticket digits, or scan a photo
+              </p>
+            </div>
           </div>
         )}
 
@@ -395,7 +370,7 @@ export function TicketChecker({
                   <button
                     type="submit"
                     disabled={singleLoading || ticketInput.trim().length < 3}
-                    className="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-[#0B3B32] hover:bg-[#082B24] disabled:opacity-50 text-white font-extrabold text-sm sm:text-base transition-colors flex items-center justify-center gap-2 font-tabular cursor-pointer min-h-[48px]"
+                    className="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-[#064E3B] hover:bg-[#043B2C] disabled:opacity-50 text-white font-bold text-sm sm:text-base transition-colors flex items-center justify-center gap-2 font-tabular cursor-pointer min-h-[48px]"
                   >
                     {singleLoading ? (
                       <>
@@ -416,10 +391,10 @@ export function TicketChecker({
                       markCheckerOpened();
                       setScannerOpen(true);
                     }}
-                    className="px-4 py-3.5 rounded-xl bg-[#EDF3F0] hover:bg-[#0B3B32] text-[#0B3B32] hover:text-white border border-[#0B3B32] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[48px]"
+                    className="px-4 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[48px]"
                     title="Scan ticket with camera or upload photo"
                   >
-                    <Camera className="w-4 h-4" />
+                    <Camera className="w-4 h-4 text-[#064E3B]" />
                     <span>{t('ticket.scan', 'Scan')}</span>
                   </button>
                 </div>
@@ -597,7 +572,7 @@ export function TicketChecker({
         )}
 
         {/* SINGLE SEARCH RESULTS VIEW */}
-        {hasSearchedSingle && (
+        {!singleLoading && hasSearchedSingle && (
           <div className="pt-6 border-t border-[#E2E7E3] animate-fadeIn space-y-4">
             {singleResults && singleResults.length > 0 ? (
               <div className="space-y-4">

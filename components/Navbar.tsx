@@ -69,30 +69,32 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E3E7E4]">
-        {/* Scrolling WhatsApp alert promotion in the top information bar. */}
-        <div className="bg-[#0B3B32] text-white/90 text-[11px] py-1.5 px-4 font-medium">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        {/* Clean static WhatsApp alert top strip */}
+        <div className="bg-[#043729] text-white text-xs py-2 px-4 font-medium">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-            <a href={href('/checkout')} className="kd-alert-marquee group flex min-w-0 flex-1 items-center gap-2 sm:max-w-[65%]" aria-label="WhatsApp alerts: get lottery results and saved-ticket checks. View plans">
+            <a
+              href={href('/checkout')}
+              className="group flex min-w-0 items-center gap-2 text-emerald-50 hover:text-white transition-colors"
+              aria-label="WhatsApp alerts: get lottery results and saved-ticket checks. View plans"
+            >
               <WhatsAppLogo className="h-4 w-4 shrink-0" />
-              <span className="kd-alert-marquee-window min-w-0 flex-1">
-                <span className="kd-alert-marquee-track tracking-wide text-[11px] font-semibold group-hover:[animation-play-state:paused]">
-                  <span>WhatsApp Alerts · Get verified Kerala lottery results and saved-ticket checks · View plans</span>
-                  <span aria-hidden="true">WhatsApp Alerts · Get verified Kerala lottery results and saved-ticket checks · View plans</span>
-                </span>
+              <span className="truncate">
+                <strong className="font-bold text-white">WhatsApp Alerts</strong>
+                <span className="hidden sm:inline text-emerald-100/90"> · Official PDF &amp; saved-ticket checks — </span>
+                <span className="sm:hidden text-emerald-100/90"> · </span>
+                <span className="font-bold text-amber-300 underline decoration-amber-300/60 underline-offset-2">New Year Offer ₹50/mo</span>
               </span>
             </a>
-            <div className="hidden sm:flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-white/80">
-                <Clock className="w-3.5 h-3.5 text-[#C8A45D]" />
-                <span className="text-[11px] font-medium">
-                  {t('ui.daily_draw_time', 'Daily Draw: 3:00 PM IST')}
-                </span>
+            <div className="hidden md:flex items-center gap-4 shrink-0 text-[11px] text-emerald-100/85">
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-300" />
+                <span>{t('ui.daily_draw_time', 'Daily Draw: 3:00 PM IST')}</span>
               </span>
               {todayLabel && (
-                <span className="flex items-center gap-1.5 text-white/80">
-                  <Calendar className="w-3.5 h-3.5 text-[#C8A45D]" />
-                  <span className="text-[11px] font-medium font-tabular">{todayLabel}</span>
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-amber-300" />
+                  <span className="font-tabular">{todayLabel}</span>
                 </span>
               )}
             </div>
@@ -139,10 +141,10 @@ export function Navbar({
                     key={item.href}
                     href={href(item.href)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                    className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       isActive
-                        ? 'bg-[#0B3B32] text-white'
-                        : 'text-[#161D1A] hover:text-[#0B3B32] hover:bg-[#F4F5F2]'
+                        ? 'bg-emerald-50 text-[#064E3B] border border-emerald-200/80 font-bold'
+                        : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
                     }`}
                   >
                     {isWhatsApp && <WhatsAppLogo className="h-4 w-4 shrink-0" />}
@@ -164,7 +166,7 @@ export function Navbar({
             <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
               <Link
                 href={href('/ticket-checker')}
-                className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-[#0B3B32] bg-[#EDF3F0] px-3 xl:px-3.5 text-xs font-bold text-[#0B3B32] transition-colors hover:bg-[#0B3B32] hover:text-white whitespace-nowrap shrink-0"
+                className="h-8 inline-flex items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 xl:px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#043B2C] whitespace-nowrap shrink-0"
               >
                 <ScanLine className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('chrome.scan_ticket')}</span>
@@ -173,11 +175,11 @@ export function Navbar({
               <button
                 onClick={() => setSearchModalOpen(true)}
                 aria-label="Search database"
-                className="h-9 inline-flex items-center gap-1.5 xl:gap-2 px-2.5 xl:px-3 rounded-xl text-xs font-semibold text-[#68736E] hover:text-[#17201D] bg-[#F7F7F4] hover:bg-[#F1F4F2] border border-[#E2E7E3] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-950 bg-slate-100/80 hover:bg-slate-200/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 text-[#68736E] shrink-0" />
-                <span>{t('nav.search', 'Search')}</span>
-                <kbd className="hidden xl:inline text-[10px] font-mono text-[#68736E] bg-white px-1.5 py-0.5 rounded border border-[#E2E7E3]">
+                <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span className="hidden xl:inline">{t('nav.search', 'Search')}</span>
+                <kbd className="hidden xl:inline text-[10px] font-mono text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">
                   ⌘K
                 </kbd>
               </button>

@@ -79,16 +79,16 @@ const clockUnits = [
 <section
   id="next-draw"
   aria-label={t('home.next.eyebrow')}
-  class="flex flex-col gap-3 rounded-xl border border-[#1E312D] bg-[#10201D] px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between"
+  class="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-row sm:items-center sm:justify-between"
 >
-  <div class="flex flex-wrap items-center gap-2 text-[11px] leading-tight sm:text-xs">
+  <div class="flex flex-wrap items-center gap-2.5 text-xs leading-tight sm:text-sm">
     <span
-      class="shrink-0 rounded bg-white/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#9EE6BE] font-tabular"
+      class="shrink-0 rounded-md border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-900 font-tabular"
     >
       {t('home.next.eyebrow')}
     </span>
-    <span class="font-semibold">
-      {lotteryName} ({drawTime}) · {dayLabel}{dateLabel ? ` ${dateLabel}` : ''}
+    <span class="font-semibold text-slate-800">
+      {lotteryName} ({drawTime}) · <span class="text-slate-600 font-medium">{dayLabel}{dateLabel ? ` ${dateLabel}` : ''}</span>
     </span>
   </div>
 
@@ -101,21 +101,24 @@ const clockUnits = [
         class="flex items-center gap-2 self-start sm:self-auto"
       >
         {clockUnits.map((unit) => (
-          <span class="flex min-w-[46px] flex-col items-center rounded-lg bg-white/10 px-2 py-1">
+          <span class="flex min-w-[48px] flex-col items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
             <span
               id={unit.id}
-              class="text-base font-black font-mono text-white font-tabular leading-tight"
+              class="text-base font-extrabold font-mono text-slate-900 font-tabular leading-tight"
             >
               --
             </span>
-            <span class="text-[9px] font-bold uppercase tracking-wider text-white/50">
+            <span class="text-[9px] font-bold uppercase tracking-wider text-slate-500">
               {unit.label}
             </span>
           </span>
         ))}
       </div>
     ) : (
-      <p class="text-[11px] font-semibold text-[#9EE6BE] sm:text-xs">{statusText}</p>
+      <p class="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 sm:text-sm">
+        <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+        <span>{statusText}</span>
+      </p>
     )
   }
 </section>
@@ -142,7 +145,7 @@ const clockUnits = [
 
     const finish = () => {
       const status = document.createElement('p');
-      status.className = 'text-[11px] font-semibold text-[#9EE6BE] sm:text-xs';
+      status.className = 'text-xs font-bold text-emerald-800 sm:text-sm';
       status.textContent = label;
       clock.replaceChildren(status);
 

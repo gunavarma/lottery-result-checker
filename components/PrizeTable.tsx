@@ -90,42 +90,43 @@ export function PrizeTable({
       {/* Prize Cards Stream */}
       <div className="space-y-4">
         {prizes.map((prize, pIdx) => {
-          const isTopTier = prize.tierNumber === 1 || prize.tierNumber === 2 || prize.tierNumber === 3 || prize.orderIndex === 0;
-          const isConsolation = prize.category.toLowerCase().includes('cons');
+          const isConsolation = (prize.category || '').toLowerCase().includes('cons');
+          const parsedTier = Number(prize.tierNumber || prize.category?.match(/(\d+)/)?.[1] || 0);
+          const isTopTier = parsedTier === 1 || parsedTier === 2 || parsedTier === 3 || prize.orderIndex === 0;
 
           return (
             <div
               key={prize.id || pIdx}
-              className={`rounded-2xl border overflow-hidden ${
+              className={`rounded-2xl border overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.04)] ${
                 prize.tierNumber === 1 || prize.orderIndex === 0
-                  ? 'bg-[#FAF6ED] border-2 border-[#C69A3A]/55'
+                  ? 'bg-white border-amber-200/90'
                   : isTopTier
-                  ? 'bg-white border-[#D5DDD8]'
+                  ? 'bg-white border-slate-200/90'
                   : isConsolation
-                  ? 'bg-[#F4F7F5] border-[#C9D7D0]'
-                  : 'bg-white border-[#D5DDD8]'
+                  ? 'bg-white border-emerald-200/90'
+                  : 'bg-white border-slate-200/90'
               }`}
             >
               {/* Prize Tier Header */}
-              <div className={`px-5 py-4 sm:px-6 border-b flex flex-wrap items-center justify-between gap-3 ${
+              <div className={`px-5 py-3.5 sm:px-6 border-b flex flex-wrap items-center justify-between gap-3 ${
                 prize.tierNumber === 1 || prize.orderIndex === 0
-                  ? 'border-[#C69A3A]/30 bg-[#F3EAD2]'
+                  ? 'border-amber-200/70 bg-amber-50/70'
                   : isTopTier
-                  ? 'border-[#082B24] bg-[#0B3B32] text-white'
+                  ? 'border-slate-100 bg-slate-50/80'
                   : isConsolation
-                  ? 'border-[#C9D7D0] bg-[#E7EFEA]'
-                  : 'border-[#E2E7E3] bg-[#F4F5F2]'
+                  ? 'border-emerald-100 bg-emerald-50/60'
+                  : 'border-slate-100 bg-slate-50/80'
               }`}>
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs font-tabular ${
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs font-tabular ${
                       prize.tierNumber === 1 || prize.orderIndex === 0
-                        ? 'bg-[#C69A3A] text-white'
+                        ? 'bg-amber-100 text-amber-950'
                         : isTopTier
-                        ? 'bg-white/15 text-white'
+                        ? 'bg-emerald-100 text-emerald-950'
                         : isConsolation
-                        ? 'bg-[#0B3B32] text-white'
-                        : 'bg-[#0B3B32] text-white'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : 'bg-slate-200/80 text-slate-800'
                     }`}
                   >
                     {isConsolation
@@ -135,15 +136,11 @@ export function PrizeTable({
                         (typeof prize.orderIndex === 'number' ? prize.orderIndex + 1 : '•')}
                   </div>
                   <div>
-                    <h3 className={`font-extrabold text-base sm:text-lg ${
-                      isTopTier && !(prize.tierNumber === 1 || prize.orderIndex === 0) ? 'text-white' : 'text-[#111827]'
-                    }`}>
+                    <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
                       {getLocalizedCategory(prize.category, prize.tierNumber)}
                     </h3>
                     {prize.description && (
-                      <span className={`text-xs block font-semibold ${
-                        isTopTier && !(prize.tierNumber === 1 || prize.orderIndex === 0) ? 'text-white/80' : 'text-[#475569]'
-                      }`}>
+                      <span className="text-xs block font-medium text-slate-600">
                         {prize.description}
                       </span>
                     )}
@@ -151,20 +148,18 @@ export function PrizeTable({
                 </div>
 
                 <div className="text-right">
-                  <span className={`text-[11px] block uppercase font-bold tracking-wide ${
-                    isTopTier && !(prize.tierNumber === 1 || prize.orderIndex === 0) ? 'text-white/80' : 'text-[#475569]'
-                  }`}>
+                  <span className="text-[10px] block uppercase font-bold tracking-wider text-slate-500">
                     {t('ui.prize_amount', 'Prize Amount')}
                   </span>
                   <span
-                    className={`text-lg sm:text-xl font-black font-tabular ${
+                    className={`text-lg sm:text-xl font-extrabold font-tabular ${
                       prize.tierNumber === 1 || prize.orderIndex === 0
-                        ? 'text-[#8A5A00]'
+                        ? 'text-amber-900'
                         : isTopTier
-                        ? 'text-[#F0D58E]'
+                        ? 'text-[#064E3B]'
                         : isConsolation
-                        ? 'text-[#0B3B32]'
-                        : 'text-[#0B3B32]'
+                        ? 'text-emerald-900'
+                        : 'text-slate-900'
                     }`}
                   >
                     {formatINRExact(prize.amount)}
@@ -180,18 +175,18 @@ export function PrizeTable({
                     {prize.winningNumbers?.map((w: any, wIdx: number) => (
                       <div
                         key={w.id || wIdx}
-                        className="bg-[#F7F7F4] rounded-xl p-4 border border-[#E2E7E3] flex items-center justify-between group hover:border-[#0B3B32]/40 transition-colors"
+                        className="bg-slate-50/70 rounded-xl p-4 border border-slate-200 border-l-4 border-l-[#064E3B] flex items-center justify-between gap-3 group hover:bg-emerald-50/40 transition-colors"
                       >
                         <div>
-                          <span className="text-[10px] text-[#68736E] block font-bold uppercase tracking-wide">
+                          <span className="text-[10px] text-slate-500 block font-bold uppercase tracking-wider">
                             Winning Ticket
                           </span>
-                          <span className="text-2xl font-black text-[#17201D] font-mono tracking-wider font-tabular">
+                          <span className="text-2xl font-extrabold text-slate-950 font-mono tracking-wider font-tabular block mt-0.5">
                             {w.displayNumber}
                           </span>
                           {w.location && (
-                            <span className="inline-flex items-center gap-1 mt-1 text-xs bg-white text-[#17201D] px-2 py-0.5 rounded border border-[#E2E7E3] font-semibold">
-                              <MapPin className="w-3 h-3 text-[#C8A45D]" />
+                            <span className="inline-flex items-center gap-1 mt-1.5 text-xs bg-white text-slate-700 px-2.5 py-0.5 rounded-md border border-slate-200 font-semibold">
+                              <MapPin className="w-3 h-3 text-[#064E3B]" />
                               <span>{w.location}</span>
                             </span>
                           )}
@@ -199,7 +194,7 @@ export function PrizeTable({
                         <button
                           onClick={() => handleCopyNumber(w.displayNumber, `${prize.category}-${wIdx}`)}
                           aria-label="Copy ticket number"
-                          className="p-2 rounded-lg bg-white hover:bg-[#F1F4F2] text-[#68736E] group-hover:text-[#0B3B32] transition-colors border border-[#E2E7E3]"
+                          className="p-2 rounded-lg bg-white hover:bg-slate-100 text-slate-500 hover:text-[#064E3B] transition-colors border border-slate-200 cursor-pointer shrink-0"
                         >
                           {copiedId === `${prize.category}-${wIdx}` ? (
                             <Check className="w-4 h-4 text-[#16845B]" />

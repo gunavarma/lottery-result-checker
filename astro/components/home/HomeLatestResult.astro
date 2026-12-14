@@ -13,7 +13,7 @@
  * draw is today's; before it, this card is yesterday's, and saying so is more
  * honest than showing an empty shell for a draw that has not happened yet.
  */
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin, ShieldCheck, Trophy } from 'lucide-react';
 import {
   drawResultHref,
   dateArchiveHref,
@@ -22,6 +22,7 @@ import {
   groupPrizes,
   prizeAmountShort,
   seriesCodes,
+  seriesOf,
   type DrawReference,
   type Prize,
 } from './home-format';
@@ -79,25 +80,39 @@ const metaBoxes = [
   draw ? (
     <section
       id="latest-result"
-      class="overflow-hidden rounded-2xl border border-[#082B24] bg-[#0B3B32] text-white"
+      class="relative overflow-hidden rounded-2xl border border-emerald-900/70 bg-[radial-gradient(ellipse_at_top_right,#0B6E53_0%,#064E3B_48%,#032B20_100%)] text-white shadow-[0_20px_45px_-15px_rgba(6,78,59,0.35)]"
     >
-      <div class="space-y-4 px-5 py-5 sm:px-7 sm:py-6">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded-md bg-[#FAF6ED] px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#0B3B32] font-tabular">
-            {isToday ? t('home.latest.badge_today') : t('home.latest.badge_latest')}
-          </span>
-          <span
-            class={`rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider font-tabular ${
-              isProvisional
-                ? 'border border-[#C69A3A]/60 bg-[#FAF6ED] text-[#8A5A00]'
-                : 'border border-white/20 bg-white/10 text-white'
-            }`}
-          >
-            {isProvisional ? t('home.latest.provisional') : t('home.latest.official')}
-          </span>
+      {/* Subtle architectural accent ring */}
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[24px] border-amber-300/10"
+      />
+
+      <div class="relative space-y-5 px-5 py-6 sm:px-7 sm:py-7">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#064E3B] font-tabular">
+              {isToday ? t('home.latest.badge_today') : t('home.latest.badge_latest')}
+            </span>
+            <span
+              class={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider font-tabular ${
+                isProvisional
+                  ? 'border border-amber-300/60 bg-amber-100 text-amber-950'
+                  : 'border border-white/20 bg-white/10 text-emerald-50'
+              }`}
+            >
+              {!isProvisional && <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />}
+              <span>{isProvisional ? t('home.latest.provisional') : t('home.latest.official')}</span>
+            </span>
+          </div>
+          {updatedAt && (
+            <p class="text-xs font-medium text-emerald-100/80">
+              {tf('home.latest.updated', { timestamp: updatedAt })}
+            </p>
+          )}
         </div>
 
-        <h2 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+        <h2 class="text-2xl font-extrabold tracking-tight text-white sm:text-[32px] sm:leading-tight">
           {tf('home.latest.heading', {
             name: draw.lottery?.name ?? '',
             draw: draw.drawNumber ?? '',
@@ -105,40 +120,48 @@ const metaBoxes = [
         </h2>
 
         {firstWinner?.displayNumber && (
-          <div class="flex flex-col gap-3 rounded-xl border border-[#C69A3A]/55 bg-[#082B24] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div class="flex flex-col gap-4 rounded-2xl border border-amber-300/35 bg-gradient-to-br from-[#083D2F]/90 to-[#03241B]/95 p-5 shadow-inner sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              <p class="text-xs font-extrabold uppercase tracking-wider text-[#F0D58E] font-tabular">
-                {firstPrize?.category || '1st Prize'}{firstPrize?.amount ? ` · ${prizeAmountShort(firstPrize.amount)}` : ''}
+              <p class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300 font-tabular">
+                <Trophy className="h-3.5 w-3.5" />
+                <span>{firstPrize?.category || '1st Prize'}{firstPrize?.amount ? ` · ${prizeAmountShort(firstPrize.amount)}` : ''}</span>
               </p>
-              <p class="mt-1 font-mono text-3xl font-black tracking-wider text-white font-tabular sm:text-4xl">
-                {firstWinner.displayNumber}
-              </p>
+              <div class="mt-2 flex flex-wrap items-center gap-2.5">
+                {seriesOf(firstWinner) && (
+                  <span class="rounded-lg border border-amber-300/40 bg-amber-300/15 px-3 py-1 font-mono text-xl font-extrabold text-amber-200 font-tabular sm:text-2xl">
+                    {seriesOf(firstWinner)}
+                  </span>
+                )}
+                <p class="font-mono text-3xl font-extrabold tracking-[0.08em] text-white font-tabular sm:text-[42px] sm:leading-none">
+                  {firstWinner.displayNumber.replace(/^[A-Za-z]{1,3}\s/, '')}
+                </p>
+              </div>
             </div>
             {firstWinner.location && (
-              <span class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-bold text-white">
-                <MapPin className="h-4 w-4 text-[#F0D58E]" />
+              <span class="inline-flex w-fit items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-bold text-white backdrop-blur-xs">
+                <MapPin className="h-4 w-4 text-amber-300" />
                 <span>{firstWinner.location}</span>
               </span>
             )}
           </div>
         )}
 
-        <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <dl class="grid grid-cols-2 overflow-hidden rounded-xl border border-white/10 bg-white/8 divide-y divide-white/10 sm:grid-cols-4 sm:divide-y-0 sm:divide-x">
           {metaBoxes.map((box) => (
-            <div class="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
-              <dt class="text-[11px] font-bold uppercase tracking-wider text-white/75 font-tabular">
+            <div class="px-3.5 py-2.5 sm:px-4">
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-emerald-100/70 font-tabular">
                 {box.label}
               </dt>
-              <dd class="mt-0.5 text-sm font-extrabold text-white font-tabular sm:text-base">{box.value}</dd>
+              <dd class="mt-0.5 text-sm font-bold text-white font-tabular sm:text-base">{box.value}</dd>
             </div>
           ))}
         </dl>
 
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm font-bold">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold">
           {resultHref && (
             <a
               href={resultHref}
-              class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[#083B2E] shadow-xs transition-colors hover:bg-[#ECFDF5]"
+              class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[#064E3B] shadow-xs transition-colors hover:bg-emerald-50"
             >
               <span>{t('home.latest.view_full')}</span>
               <ArrowRight className="h-4 w-4" />
@@ -147,29 +170,23 @@ const metaBoxes = [
           {archiveHref && (
             <a
               href={archiveHref}
-              class="inline-flex items-center gap-1.5 text-white/95 hover:text-white hover:underline"
+              class="inline-flex items-center gap-1.5 text-emerald-100 hover:text-white hover:underline"
             >
               <span>{tf('home.latest.all_draws', { date: formatDdMmYyyy(draw.drawDate) })}</span>
             </a>
           )}
         </div>
-
-        {updatedAt && (
-          <p class="text-xs text-white/75">
-            {tf('home.latest.updated', { timestamp: updatedAt })}
-          </p>
-        )}
       </div>
 
       {
         codes.length > 0 && (
-          <div class="border-t border-white/15 bg-[#062B22] px-5 py-3.5 sm:px-7">
-            <p class="text-xs font-bold uppercase tracking-wider text-white/80 font-tabular">
+          <div class="border-t border-white/10 bg-[#043729]/75 px-5 py-3.5 sm:px-7">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100/75 font-tabular">
               {t('home.latest.series_codes')}
             </p>
             <ul class="mt-2 flex flex-wrap gap-2">
               {codes.map((code) => (
-                <li class="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-sm font-extrabold font-mono text-white font-tabular">
+                <li class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs sm:text-sm font-bold font-mono text-white font-tabular">
                   {code}
                 </li>
               ))}
@@ -181,9 +198,9 @@ const metaBoxes = [
   ) : (
     <section
       id="latest-result"
-      class="rounded-xl border border-[#E2E7E3] bg-white px-4 py-6 text-center text-xs text-[#5F6B66] sm:px-6"
+      class="rounded-[24px] border border-[#DDE5DE] bg-white px-5 py-8 text-center text-sm text-[#5E6B63] shadow-sm sm:px-6"
     >
-      <p class="font-bold text-[#17201D]">{t('home.sync_note')}</p>
+      <p class="font-bold text-[#1E2A23]">{t('home.sync_note')}</p>
       <p class="mt-1">
         {t('home.latest.syncing_body')}
       </p>
