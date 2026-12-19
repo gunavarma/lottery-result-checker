@@ -6,6 +6,7 @@ import {
 } from '@/lib/razorpay';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { buildMembershipSessionSetCookieHeader } from '@/lib/whatsapp/membership-session';
 
 export const prerender = false;
 
@@ -49,9 +50,36 @@ export const POST: APIRoute = async ({ request }) => {
     return Response.json({ success: false, error: 'Payment authorization could not be verified.' }, { status: 400 });
   }
 
-  await prisma.razorpayMembership.update({
-    where: { razorpaySubscriptionId: subscriptionId },
-    data: { status: membership.status === 'ACTIVE' ? 'ACTIVE' : 'AUTHENTICATED', latestPaymentId: paymentId },
+  await prisma.$transaction(async (tx) => {
+    await tx.razorpayMembership.updateMany({
+      where: {
+        id: membership.id,
+        status: 'CREATED',
+      },
+      data: {
+        status: 'AUTHENTICATED',
+        latestPaymentId: paymentId,
+      },
+    });
+    await tx.razorpayMembershipPayment.upsert({
+      where: { razorpayPaymentId: paymentId },
+      update: {},
+      create: {
+        membershipId: membership.id,
+        razorpayPaymentId: paymentId,
+        razorpaySubscriptionId: membership.razorpaySubscriptionId,
+        status: 'AUTHORIZED',
+      },
+    });
   });
-  return Response.json({ success: true, status: 'AUTHENTICATED' }, { headers: { 'Cache-Control': 'no-store' } });
+
+  const refreshed = await prisma.razorpayMembership.findUnique({
+    where: { id: membership.id },
+    select: { status: true },
+  });
+  const headers = new Headers({ 'Cache-Control': 'no-store' });
+  const sessionCookie = buildMembershipSessionSetCookieHeader(membership.id, request);
+  if (sessionCookie) headers.set('Set-Cookie', sessionCookie);
+
+  return Response.json({ success: true, status: refreshed?.status || membership.status }, { headers });
 };

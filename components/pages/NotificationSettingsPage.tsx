@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, CheckCircle2, AlertCircle, ShieldCheck, Check, Trash2, Loader2, MessageCircle } from 'lucide-react';
+import { Bell, CheckCircle2, AlertCircle, ShieldCheck, Check, Trash2, Loader2, MessageCircle, MessageCircleOff } from 'lucide-react';
 import Link from "@/components/Link";
 import { requestFcmToken } from '@/lib/firebase/client';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { WhatsAppSubscriptionStatus } from '@/components/WhatsAppSubscriptionStatus';
 
 export default function NotificationSettingsPage() {
   const [allLotteries, setAllLotteries] = useState<any[]>([]);
@@ -16,6 +17,9 @@ export default function NotificationSettingsPage() {
   const [whatsappConsent, setWhatsappConsent] = useState(false);
   const [whatsappLoading, setWhatsappLoading] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [optOutPhone, setOptOutPhone] = useState('');
+  const [optOutLoading, setOptOutLoading] = useState(false);
+  const [optOutStatus, setOptOutStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -161,6 +165,36 @@ export default function NotificationSettingsPage() {
       });
     } finally {
       setWhatsappLoading(false);
+    }
+  };
+
+  const handleWhatsAppOptOut = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    setOptOutLoading(true);
+    setOptOutStatus(null);
+    try {
+      const form = new FormData(formElement);
+      const response = await fetch('/api/whatsapp/opt-out', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: optOutPhone,
+          website: String(form.get('website') || ''),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not stop WhatsApp alerts.');
+      setOptOutStatus({ type: 'success', text: result.message });
+      setOptOutPhone('');
+      formElement.reset();
+    } catch (error) {
+      setOptOutStatus({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not stop WhatsApp alerts right now.',
+      });
+    } finally {
+      setOptOutLoading(false);
     }
   };
 
@@ -325,6 +359,8 @@ export default function NotificationSettingsPage() {
         </div>
       </div>
 
+      <WhatsAppSubscriptionStatus mode="settings" />
+
       {/* WhatsApp opt-in */}
       <form
         onSubmit={handleWhatsAppSubscribe}
@@ -336,7 +372,9 @@ export default function NotificationSettingsPage() {
           </div>
           <div className="space-y-1">
             <h2 className="text-lg font-extrabold text-[#17201D]">WhatsApp result alerts</h2>
-            <p className="text-sm text-[#68736E]">Get Kerala lottery result updates on WhatsApp. This is optional and only for result alerts.</p>
+            <p className="text-sm text-[#68736E]">
+              WhatsApp result notifications require your explicit opt-in and an active paid subscription. You can stop alerts at any time below or by replying <strong>STOP</strong> on WhatsApp.
+            </p>
           </div>
         </div>
 
@@ -373,7 +411,7 @@ export default function NotificationSettingsPage() {
             className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B3B32]"
           />
           <span>
-            I agree to receive Kerala lottery result alerts from KeralaDraws on WhatsApp at this number. I can unsubscribe by replying <strong>STOP</strong> at any time. See our{' '}
+            I opt in to receive Kerala lottery result alerts from KeralaDraws on WhatsApp at this number. I understand alerts can be stopped anytime via Opt Out or by replying <strong>STOP</strong>. See our{' '}
             <Link href="/privacy-policy" className="font-bold text-[#0B3B32] underline">Privacy Policy</Link>.
           </span>
         </label>
@@ -390,7 +428,64 @@ export default function NotificationSettingsPage() {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B3B32] px-6 py-3 text-xs font-bold text-white transition-colors hover:bg-[#16845B] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {whatsappLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
-          {whatsappLoading ? 'Saving…' : 'Subscribe to WhatsApp alerts'}
+          {whatsappLoading ? 'Saving…' : 'Opt in to WhatsApp alerts'}
+        </button>
+      </form>
+
+      {/* WhatsApp opt-out */}
+      <form
+        onSubmit={handleWhatsAppOptOut}
+        className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E2E7E3] shadow-sm space-y-5"
+      >
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-rose-50 p-2 text-rose-700">
+            <MessageCircleOff className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-extrabold text-[#17201D]">Stop WhatsApp result alerts</h2>
+            <p className="text-sm text-[#68736E]">
+              Enter your WhatsApp number below to immediately stop all future WhatsApp messages. You can also reply <strong>STOP</strong> directly in WhatsApp at any time.
+            </p>
+          </div>
+        </div>
+
+        <label className="block space-y-2 text-xs font-bold text-[#17201D]">
+          <span>WhatsApp number with country code</span>
+          <input
+            type="tel"
+            name="whatsapp-optout-phone"
+            autoComplete="tel"
+            inputMode="tel"
+            required
+            value={optOutPhone}
+            onChange={(event) => setOptOutPhone(event.target.value)}
+            placeholder="+91 98765 43210"
+            className="w-full rounded-xl border border-[#CBD5CE] bg-white px-4 py-3 text-sm font-normal text-[#17201D] outline-none focus:border-rose-700 focus:ring-2 focus:ring-rose-700/15"
+          />
+        </label>
+
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="absolute -left-[10000px] h-px w-px overflow-hidden"
+        />
+
+        {optOutStatus && (
+          <p role="status" className={`rounded-xl border p-3 text-xs font-semibold ${optOutStatus.type === 'success' ? 'border-[#16845B]/30 bg-[#16845B]/10 text-[#16845B]' : 'border-[#B54747]/30 bg-[#B54747]/10 text-[#B54747]'}`}>
+            {optOutStatus.text}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={optOutLoading || !optOutPhone.trim()}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-white px-6 py-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {optOutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircleOff className="h-4 w-4" />}
+          {optOutLoading ? 'Stopping…' : 'Stop WhatsApp alerts'}
         </button>
       </form>
 

@@ -1,19 +1,13 @@
 import type { APIRoute } from 'astro';
-import { env as cloudflareEnv } from 'cloudflare:workers';
 import { prisma } from '@/lib/prisma';
+import { getServerEnv } from '@/lib/server-env';
+import { optOutWhatsAppByPhoneHash } from '@/lib/whatsapp/membership';
+import { applyMetaMessageStatusUpdate, type MetaStatusUpdate } from '@/lib/whatsapp/result-template';
 import {
   encryptWhatsAppPhone,
   hashWhatsAppPhone,
   normalizeWhatsAppPhone,
 } from '@/lib/whatsapp/phone-privacy';
-
-type WhatsAppWebhookEnv = {
-  WHATSAPP_VERIFY_TOKEN?: string;
-  WHATSAPP_APP_SECRET?: string;
-  WHATSAPP_DATA_ENCRYPTION_KEY?: string;
-};
-
-const getEnv = () => cloudflareEnv as WhatsAppWebhookEnv;
 
 type WhatsAppMessage = {
   from?: string;
@@ -26,7 +20,10 @@ type WhatsAppPayload = {
   entry?: Array<{
     changes?: Array<{
       field?: string;
-      value?: { messages?: WhatsAppMessage[] };
+      value?: {
+        messages?: WhatsAppMessage[];
+        statuses?: MetaStatusUpdate[];
+      };
     }>;
   }>;
 };
@@ -62,28 +59,14 @@ async function processWhatsAppMessage(message: WhatsAppMessage, dataKey: string)
   const deleteCommands = new Set(['DELETE DATA', 'ERASE DATA', 'DELETE MY DATA']);
 
   if (deleteCommands.has(text)) {
-    await prisma.whatsappSubscription.deleteMany({ where: { phoneHash } });
+    await optOutWhatsAppByPhoneHash(phoneHash, now, { deleteSuppressionRecord: true });
     return;
   }
 
   if (stopCommands.has(text)) {
-    await prisma.whatsappSubscription.upsert({
-      where: { phoneHash },
-      update: {
-        phoneEncrypted: null,
-        status: 'INACTIVE',
-        consentSource: null,
-        consentedAt: null,
-        optedOutAt: now,
-      },
-      create: { phoneHash, phoneEncrypted: null, status: 'INACTIVE', optedOutAt: now },
-    });
-    // WhatsApp opt-out stops messages only; it does not cancel the separately
-    // authorized Razorpay recurring mandate.
-    await prisma.razorpayMembership.updateMany({
-      where: { phoneHash, status: { in: ['ACTIVE', 'PENDING', 'HALTED', 'PAUSED'] } },
-      data: { whatsappOptedOutAt: now },
-    });
+    // WhatsApp opt-out stops messages immediately across both WhatsappSubscription
+    // and any linked RazorpayMembership without cancelling the Razorpay mandate.
+    await optOutWhatsAppByPhoneHash(phoneHash, now);
     return;
   }
 
@@ -107,8 +90,12 @@ async function processWhatsAppMessage(message: WhatsAppMessage, dataKey: string)
       },
     });
     await prisma.razorpayMembership.updateMany({
-      where: { phoneHash, status: 'ACTIVE' },
-      data: { whatsappOptedOutAt: null },
+      where: { phoneHash, planCode: { not: 'live_test' } },
+      data: {
+        whatsappOptedOutAt: null,
+        whatsappOptedIn: true,
+        consentedAt: now,
+      },
     });
   }
 }
@@ -119,9 +106,9 @@ export const GET: APIRoute = async ({ request }) => {
   const mode = url.searchParams.get('hub.mode');
   const token = url.searchParams.get('hub.verify_token');
   const challenge = url.searchParams.get('hub.challenge');
-  const expected = getEnv().WHATSAPP_VERIFY_TOKEN;
+  const expected = getServerEnv('WHATSAPP_VERIFY_TOKEN');
 
-  if (mode !== 'subscribe' || !expected || !challenge || token !== expected) {
+  if (mode !== 'subscribe' || !expected || !challenge || !token || !safeEqual(token, expected)) {
     return new Response('Forbidden', { status: 403 });
   }
 
@@ -133,8 +120,7 @@ export const GET: APIRoute = async ({ request }) => {
 
 /** Acknowledge only callbacks signed with this Meta app's secret. */
 export const POST: APIRoute = async ({ request }) => {
-  const bindings = getEnv();
-  const appSecret = bindings.WHATSAPP_APP_SECRET;
+  const appSecret = getServerEnv('WHATSAPP_APP_SECRET');
   const signature = request.headers.get('x-hub-signature-256');
   if (!appSecret || !signature?.startsWith('sha256=')) {
     return new Response('Unauthorized', { status: 401 });
@@ -151,6 +137,7 @@ export const POST: APIRoute = async ({ request }) => {
   const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, rawBody));
   const expected = `sha256=${Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
   if (!safeEqual(signature, expected)) {
+    console.warn('[WhatsApp webhook] Rejected callback with invalid HMAC signature.');
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -161,19 +148,31 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response('Bad Request', { status: 400 });
   }
 
-  const messages = (payload.entry ?? []).flatMap((entry) =>
-    (entry.changes ?? [])
-      .filter((change) => change.field === 'messages')
-      .flatMap((change) => change.value?.messages ?? []),
+  const changes = (payload.entry ?? []).flatMap((entry) =>
+    (entry.changes ?? []).filter((change) => change.field === 'messages'),
   );
+  const messages = changes.flatMap((change) => change.value?.messages ?? []);
+  const statuses = changes.flatMap((change) => change.value?.statuses ?? []);
 
   if (messages.length > 0) {
-    const dataKey = bindings.WHATSAPP_DATA_ENCRYPTION_KEY;
+    const dataKey = getServerEnv('WHATSAPP_DATA_ENCRYPTION_KEY');
     if (!dataKey) return new Response('Service Unavailable', { status: 503 });
     try {
       for (const message of messages) await processWhatsAppMessage(message, dataKey);
     } catch {
       // Meta retries non-2xx callbacks. Do not log message payloads or numbers.
+      console.error('[WhatsApp webhook] Temporary failure processing inbound command.');
+      return new Response('Temporary processing failure', { status: 503 });
+    }
+  }
+
+  if (statuses.length > 0) {
+    try {
+      for (const statusEvent of statuses) {
+        await applyMetaMessageStatusUpdate(statusEvent);
+      }
+    } catch {
+      console.error('[WhatsApp webhook] Temporary failure recording delivery status update.');
       return new Response('Temporary processing failure', { status: 503 });
     }
   }

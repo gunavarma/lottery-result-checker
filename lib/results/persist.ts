@@ -262,6 +262,7 @@ export async function persistParsedDraw(
       id: true,
       verificationLevel: true,
       verifiedAt: true,
+      sourceDocumentUrl: true,
       prizes: { select: { id: true } },
     },
   });
@@ -338,8 +339,10 @@ export async function persistParsedDraw(
     return { id: drawId };
   });
 
-  // 6. Notify only for a genuinely new OR newly promoted OFFICIAL result.
-  if (verificationLevel === 'OFFICIAL' && input.notify !== false && (isNew || upgraded)) {
+  // 6. Notify only for a genuinely new OR newly promoted OFFICIAL result
+  // (or when an official draw newly receives its official PDF URL).
+  const newlyGotOfficialPdf = Boolean(input.sourceDocumentUrl) && !existing?.sourceDocumentUrl;
+  if (verificationLevel === 'OFFICIAL' && input.notify !== false && (isNew || upgraded || newlyGotOfficialPdf)) {
     try {
       await enqueueOfficialDrawWhatsappResults({
         drawId: persisted.id,
@@ -349,7 +352,9 @@ export async function persistParsedDraw(
     } catch (dispatchErr) {
       console.warn('Failed to queue WhatsApp draw result templates:', dispatchErr);
     }
+  }
 
+  if (verificationLevel === 'OFFICIAL' && input.notify !== false && (isNew || upgraded)) {
     try {
       const firstPrize = prizesToWrite.find((p) => p.orderIndex === 0 || p.tierNumber === 1);
       const firstWinner = firstPrize?.winningNumbers?.[0];

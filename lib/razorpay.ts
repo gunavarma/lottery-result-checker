@@ -1,6 +1,6 @@
 import Razorpay from 'razorpay';
 import crypto from 'node:crypto';
-import { env as cloudflareEnv } from 'cloudflare:workers';
+import { getServerEnv } from '@/lib/server-env';
 
 /**
  * Server-only Razorpay configuration and helpers.
@@ -13,46 +13,37 @@ export interface RazorpayCredentials {
 }
 
 export function isRazorpayTestMode(): boolean {
-  return getRazorpaySetting('RAZORPAY_USE_TEST_MODE') === 'true';
+  return getServerEnv('RAZORPAY_USE_TEST_MODE') === 'true';
 }
 
 export function getRazorpayCredentials(): RazorpayCredentials {
   const testMode = isRazorpayTestMode();
   if (testMode) {
     return {
-      key_id: getRazorpaySetting('RAZORPAY_TEST_KEY_ID')?.trim(),
-      key_secret: getRazorpaySetting('RAZORPAY_TEST_KEY_SECRET')?.trim(),
+      key_id: getServerEnv('RAZORPAY_TEST_KEY_ID'),
+      key_secret: getServerEnv('RAZORPAY_TEST_KEY_SECRET'),
     };
   }
 
-  const bindings = cloudflareEnv as Record<string, string | undefined>;
-  const runtimeEnv = typeof process === 'undefined' ? {} : process.env;
   const key_id =
-    bindings.RAZORPAY_KEY_ID?.trim() ||
-    runtimeEnv.RAZORPAY_KEY_ID?.trim() ||
-    bindings.PUBLIC_RAZORPAY_KEY_ID?.trim() ||
-    runtimeEnv.PUBLIC_RAZORPAY_KEY_ID?.trim() ||
-    bindings.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() ||
-    runtimeEnv.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
-  const key_secret = bindings.RAZORPAY_KEY_SECRET?.trim() || runtimeEnv.RAZORPAY_KEY_SECRET?.trim();
+    getServerEnv('RAZORPAY_KEY_ID') ||
+    getServerEnv('PUBLIC_RAZORPAY_KEY_ID') ||
+    getServerEnv('NEXT_PUBLIC_RAZORPAY_KEY_ID');
+  const key_secret = getServerEnv('RAZORPAY_KEY_SECRET');
 
   return { key_id, key_secret };
 }
 
 /** Live credentials are only used by the password-protected live test flow. */
 export function getRazorpayLiveCredentials(): RazorpayCredentials {
-  const bindings = cloudflareEnv as Record<string, string | undefined>;
-  const runtimeEnv = typeof process === 'undefined' ? {} : process.env;
   return {
-    key_id: bindings.RAZORPAY_KEY_ID?.trim() || runtimeEnv.RAZORPAY_KEY_ID?.trim(),
-    key_secret: bindings.RAZORPAY_KEY_SECRET?.trim() || runtimeEnv.RAZORPAY_KEY_SECRET?.trim(),
+    key_id: getServerEnv('RAZORPAY_KEY_ID'),
+    key_secret: getServerEnv('RAZORPAY_KEY_SECRET'),
   };
 }
 
 function getRazorpaySetting(name: string): string | undefined {
-  const bindings = cloudflareEnv as Record<string, string | undefined>;
-  const runtimeEnv = typeof process === 'undefined' ? {} : process.env;
-  return bindings[name]?.trim() || runtimeEnv[name]?.trim();
+  return getServerEnv(name);
 }
 
 /**
@@ -181,13 +172,12 @@ export function verifySubscriptionSignatureWithCredentials(
   credentials: RazorpayCredentials
 ): boolean {
   const { key_secret } = credentials;
-  if (!key_secret || !payment_id || !subscription_id || !signature) return false;
+  if (!key_secret || !payment_id || !subscription_id || !/^[0-9a-f]{64}$/i.test(signature)) return false;
 
   const expected = crypto
     .createHmac('sha256', key_secret)
     .update(`${payment_id}|${subscription_id}`)
     .digest('hex');
-  if (expected.length !== signature.length) return false;
   try {
     return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
   } catch {
@@ -195,21 +185,55 @@ export function verifySubscriptionSignatureWithCredentials(
   }
 }
 
-export function verifyRazorpayWebhookSignature(rawBody: string, signature: string): boolean {
-  if (!signature) return false;
-  const secrets = [
-    getRazorpaySetting(isRazorpayTestMode() ? 'RAZORPAY_TEST_WEBHOOK_SECRET' : 'RAZORPAY_WEBHOOK_SECRET'),
-    getRazorpaySetting(isRazorpayTestMode() ? 'RAZORPAY_WEBHOOK_SECRET' : 'RAZORPAY_TEST_WEBHOOK_SECRET'),
-  ].filter((secret): secret is string => Boolean(secret));
-  return secrets.some((secret) => {
-    const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
-    if (expected.length !== signature.length) return false;
-    try {
-      return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
-    } catch {
-      return false;
+export type RazorpayWebhookVerificationResult = {
+  valid: boolean;
+  mode: 'live' | 'test' | null;
+};
+
+function matchesWebhookSecret(rawBody: string, signature: string, secret: string | undefined): boolean {
+  if (!secret || !/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifies a Razorpay webhook signature and identifies which configured secret
+ * matched. In live mode only the live webhook secret is accepted so a leftover
+ * test webhook secret can never forge live subscription events.
+ */
+export function verifyRazorpayWebhookSignatureDetailed(
+  rawBody: string,
+  signature: string,
+): RazorpayWebhookVerificationResult {
+  if (!signature || !rawBody) return { valid: false, mode: null };
+
+  const testMode = isRazorpayTestMode();
+  const liveSecret = getRazorpaySetting('RAZORPAY_WEBHOOK_SECRET');
+  const testSecret = getRazorpaySetting('RAZORPAY_TEST_WEBHOOK_SECRET');
+  const liveBillingEnabled = getRazorpaySetting('RAZORPAY_LIVE_BILLING_ENABLED') === 'true';
+
+  if (testMode) {
+    if (matchesWebhookSecret(rawBody, signature, testSecret)) {
+      return { valid: true, mode: 'test' };
     }
-  });
+    if (liveBillingEnabled && matchesWebhookSecret(rawBody, signature, liveSecret)) {
+      return { valid: true, mode: 'live' };
+    }
+    return { valid: false, mode: null };
+  }
+
+  if (matchesWebhookSecret(rawBody, signature, liveSecret)) {
+    return { valid: true, mode: 'live' };
+  }
+  return { valid: false, mode: null };
+}
+
+export function verifyRazorpayWebhookSignature(rawBody: string, signature: string): boolean {
+  return verifyRazorpayWebhookSignatureDetailed(rawBody, signature).valid;
 }
 
 export function getRazorpaySettingValue(name: string): string | undefined {

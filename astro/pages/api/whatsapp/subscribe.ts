@@ -1,15 +1,13 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { env as cloudflareEnv } from 'cloudflare:workers';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { getServerEnv } from '@/lib/server-env';
 import {
   encryptWhatsAppPhone,
   hashWhatsAppPhone,
   normalizeWhatsAppPhone,
 } from '@/lib/whatsapp/phone-privacy';
-
-type WhatsAppEnv = { WHATSAPP_DATA_ENCRYPTION_KEY?: string };
 
 const SubscribeSchema = z.object({
   phone: z.string().min(1).max(40),
@@ -54,7 +52,7 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
-  const key = (cloudflareEnv as WhatsAppEnv).WHATSAPP_DATA_ENCRYPTION_KEY;
+  const key = getServerEnv('WHATSAPP_DATA_ENCRYPTION_KEY');
   if (!key) {
     return Response.json({ success: false, error: 'WhatsApp subscriptions are temporarily unavailable.' }, { status: 503 });
   }
@@ -82,10 +80,18 @@ export const POST: APIRoute = async ({ request }) => {
         consentedAt: now,
       },
     });
+    await prisma.razorpayMembership.updateMany({
+      where: { phoneHash, planCode: { not: 'live_test' } },
+      data: {
+        whatsappOptedOutAt: null,
+        whatsappOptedIn: true,
+        consentedAt: now,
+      },
+    });
 
     return Response.json({
       success: true,
-      message: 'You are subscribed to Kerala lottery result alerts on WhatsApp. Reply STOP at any time to unsubscribe.',
+      message: 'WhatsApp opt-in saved. Paid alert plans activate only after Razorpay confirms payment. Reply STOP or use Opt Out at any time.',
     });
   } catch {
     // Do not log the submitted number or request body.

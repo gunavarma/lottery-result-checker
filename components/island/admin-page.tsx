@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { withProviders } from '@/components/with-providers';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { WhatsappSubscriptionsPanel } from '@/components/admin/WhatsappSubscriptionsPanel';
 import {
   Plus,
   Trash2,
@@ -16,6 +17,7 @@ import {
   Hash,
   Trophy,
   FileText,
+  MessageCircle,
 } from 'lucide-react';
 
 export const AdminPageIsland = withProviders(AdminPage);
@@ -37,7 +39,7 @@ export default function AdminPage() {
   const [draws, setDraws] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'entry' | 'history'>('entry');
+  const [activeTab, setActiveTab] = useState<'entry' | 'history' | 'whatsapp'>('entry');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Form state
@@ -322,6 +324,17 @@ export default function AdminPage() {
               {draws.length}
             </span>
           )}
+        </button>
+        <button
+          onClick={() => setActiveTab('whatsapp')}
+          className={`px-5 py-3 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'whatsapp'
+              ? 'border-[#0B3B32] text-[#0B3B32]'
+              : 'border-transparent text-[#68736E] hover:text-[#17201D]'
+          }`}
+        >
+          <MessageCircle className="w-3.5 h-3.5" />
+          WhatsApp & Subscriptions
         </button>
       </div>
 
@@ -633,6 +646,8 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+      ) : activeTab === 'whatsapp' ? (
+        <WhatsappSubscriptionsPanel onUnauthorized={sendToLogin} />
       ) : (
         /* History Tab */
         <div className="space-y-6">

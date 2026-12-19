@@ -1,5 +1,4 @@
 import type { APIRoute } from 'astro';
-import { env as cloudflareEnv } from 'cloudflare:workers';
 import { z } from 'zod';
 import {
   getRazorpayLiveCredentials,
@@ -9,6 +8,8 @@ import {
 } from '@/lib/razorpay';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { getServerEnv } from '@/lib/server-env';
+import { buildMembershipSessionSetCookieHeader } from '@/lib/whatsapp/membership-session';
 import { encryptWhatsAppPhone, hashWhatsAppPhone, normalizeWhatsAppPhone } from '@/lib/whatsapp/phone-privacy';
 
 export const prerender = false;
@@ -19,8 +20,6 @@ const BodySchema = z.object({
   email: z.string().email().max(254).optional().or(z.literal('')),
   recurringConsent: z.literal(true),
 });
-
-type BillingEnv = { WHATSAPP_DATA_ENCRYPTION_KEY?: string };
 
 export const POST: APIRoute = async ({ request }) => {
   const origin = request.headers.get('origin');
@@ -50,8 +49,7 @@ export const POST: APIRoute = async ({ request }) => {
   const planId = getRazorpayLiveTestSetting('RAZORPAY_LIVE_TEST_PLAN_ID');
   const liveEnabled = getRazorpayLiveTestSetting('RAZORPAY_LIVE_BILLING_ENABLED') === 'true';
   const credentials = getRazorpayLiveCredentials();
-  const dataKey = (cloudflareEnv as BillingEnv).WHATSAPP_DATA_ENCRYPTION_KEY ||
-    (typeof process === 'undefined' ? undefined : process.env.WHATSAPP_DATA_ENCRYPTION_KEY);
+  const dataKey = getServerEnv('WHATSAPP_DATA_ENCRYPTION_KEY');
   if (!liveEnabled || !planId || !credentials.key_id?.startsWith('rzp_live_') || !credentials.key_secret || !dataKey) {
     return Response.json({ error: 'The private live test checkout is not configured.' }, { status: 503 });
   }
@@ -86,8 +84,9 @@ export const POST: APIRoute = async ({ request }) => {
       },
       credentials
     );
+    let createdMembershipId: string;
     try {
-      await prisma.razorpayMembership.create({
+      const created = await prisma.razorpayMembership.create({
         data: {
           phoneHash,
           phoneEncrypted: await encryptWhatsAppPhone(phone, dataKey),
@@ -95,9 +94,12 @@ export const POST: APIRoute = async ({ request }) => {
           planId,
           razorpaySubscriptionId: subscription.id,
           status: subscription.status.toUpperCase(),
-          consentedAt: new Date(),
+          whatsappOptedIn: false,
+          consentedAt: null,
         },
+        select: { id: true },
       });
+      createdMembershipId = created.id;
     } catch (error) {
       await razorpayApiRequest(
         `subscriptions/${encodeURIComponent(subscription.id)}/cancel`,
@@ -108,11 +110,15 @@ export const POST: APIRoute = async ({ request }) => {
       throw error;
     }
 
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    const sessionCookie = buildMembershipSessionSetCookieHeader(createdMembershipId, request);
+    if (sessionCookie) headers.set('Set-Cookie', sessionCookie);
+
     return Response.json({
       subscription_id: subscription.id,
       key_id: credentials.key_id,
       plan: { name: 'Private live test', amount: 200, currency: 'INR', period: 'monthly', total_count: 2 },
-    }, { headers: { 'Cache-Control': 'no-store' } });
+    }, { headers });
   } catch (error: any) {
     console.error('[Razorpay live test subscription] Could not create subscription.', {
       statusCode: error?.statusCode || null,

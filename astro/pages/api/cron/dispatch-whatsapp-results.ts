@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { env as cloudflareEnv } from 'cloudflare:workers';
+import { getServerEnv } from '@/lib/server-env';
 import {
   dispatchQueuedWhatsappResultTemplates,
   whatsappResultSenderConfigured,
@@ -8,19 +8,13 @@ import { extractPresentedToken, requirePrivileged, timingSafeEqualStr } from '@/
 
 export const prerender = false;
 
-type WhatsAppCronEnv = {
-  WHATSAPP_CRON_SECRET?: string;
-  WHATSAPP_DATA_ENCRYPTION_KEY?: string;
-};
-
 export const GET: APIRoute = async ({ request }) => {
-  const runtimeEnv = cloudflareEnv as WhatsAppCronEnv;
-  const whatsappCronSecret = runtimeEnv.WHATSAPP_CRON_SECRET ||
-    (typeof process === 'undefined' ? undefined : process.env.WHATSAPP_CRON_SECRET);
+  const whatsappCronSecret = getServerEnv('WHATSAPP_CRON_SECRET');
   const presentedToken = extractPresentedToken(request);
   const whatsappCronAuthorized = Boolean(
-    whatsappCronSecret?.trim() && presentedToken &&
-    timingSafeEqualStr(presentedToken, whatsappCronSecret.trim()),
+    whatsappCronSecret &&
+    presentedToken &&
+    timingSafeEqualStr(presentedToken, whatsappCronSecret),
   );
   const denied = whatsappCronAuthorized ? null : await requirePrivileged(request, 'cron');
   if (denied) return denied;
@@ -29,8 +23,7 @@ export const GET: APIRoute = async ({ request }) => {
     return Response.json({ success: false, error: 'WhatsApp result sender is not configured.' }, { status: 503 });
   }
 
-  const dataKey = runtimeEnv.WHATSAPP_DATA_ENCRYPTION_KEY ||
-    (typeof process === 'undefined' ? undefined : process.env.WHATSAPP_DATA_ENCRYPTION_KEY);
+  const dataKey = getServerEnv('WHATSAPP_DATA_ENCRYPTION_KEY');
   if (!dataKey) return Response.json({ success: false, error: 'WhatsApp data encryption is not configured.' }, { status: 503 });
 
   try {

@@ -93,13 +93,10 @@ export function RazorpayMembershipCheckout({ testMode = false, locale = 'en' }: 
             });
             const verified = await verifyResponse.json();
             if (!verifyResponse.ok || !verified.success) throw new Error(verified.error || 'Razorpay could not verify the authorization.');
-            if (created.billing_mode === 'live') {
-              try { localStorage.setItem('kd_whatsapp_subscription_authorized', '1'); } catch { /* popup stays frequency-limited if storage is blocked */ }
-              trackEvent(ANALYTICS_EVENTS.WHATSAPP_SUBSCRIPTION_AUTHORIZED, { plan });
-              window.location.assign(withLocale('/whatsapp-subscription/welcome', locale));
-              return;
-            }
-            setFeedback({ kind: 'success', text: 'Mandate authorization received. Your membership will activate after Razorpay confirms the subscription.' });
+            try { localStorage.setItem('kd_whatsapp_subscription_authorized', '1'); } catch { /* popup stays frequency-limited if storage is blocked */ }
+            trackEvent(ANALYTICS_EVENTS.WHATSAPP_SUBSCRIPTION_AUTHORIZED, { plan });
+            window.location.assign(withLocale('/whatsapp-subscription/welcome', locale));
+            return;
           } catch (error: any) {
             setFeedback({ kind: 'error', text: error?.message || 'We could not confirm the payment status. Please contact support before trying again.' });
           } finally {
@@ -173,7 +170,7 @@ export function RazorpayMembershipCheckout({ testMode = false, locale = 'en' }: 
         </label>
         <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} className="mt-1 h-4 w-4 accent-[#0B3B32]" />
-          <span>I agree to receive KeralaDraws lottery result and ticket-checking messages on WhatsApp at the number above. I can opt out at any time.</span>
+          <span>I opt in to receive KeralaDraws lottery result and ticket-checking notifications on WhatsApp at the number above. WhatsApp alerts require opt-in, start only after Razorpay confirms payment, and may be stopped at any time by replying <strong>STOP</strong> on WhatsApp or using Notification Settings.</span>
         </label>
       </div>
 
@@ -187,7 +184,17 @@ export function RazorpayMembershipCheckout({ testMode = false, locale = 'en' }: 
         {busy ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
         {busy ? 'Opening secure checkout…' : 'Continue to Razorpay'}
       </button>
-      <p className="text-center text-xs leading-5 text-[#75817B]">Recurring billing starts only after you authorize the mandate in Razorpay. Plan activation is confirmed by Razorpay’s secure webhook.</p>
+      <p className="text-center text-xs leading-5 text-[#75817B]">
+        Recurring billing starts only after you authorize the mandate in Razorpay. WhatsApp alerts activate only after Razorpay confirms payment.{' '}
+        <a href={withLocale('/whatsapp-subscription/welcome', locale)} className="font-semibold text-[#0B3B32] underline">
+          View current subscription status
+        </a>{' '}
+        or{' '}
+        <a href={withLocale('/notification-settings', locale)} className="font-semibold text-[#0B3B32] underline">
+          stop WhatsApp alerts
+        </a>
+        .
+      </p>
     </section>
   );
 }

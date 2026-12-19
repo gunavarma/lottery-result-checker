@@ -15,7 +15,7 @@ export class WhatsAppProvider implements NotificationProvider {
       }
 
       if (!this.isEnabled()) {
-        console.log(`[WhatsApp Mock] Notification to ${phone} for draw ${event.drawNumber} (${event.resultUrl})`);
+        console.log(`[WhatsApp Mock] Notification skipped (provider disabled) for draw ${event.drawNumber}`);
         return { channel: this.channel, subscriptionId: subscription.id, success: true };
       }
 

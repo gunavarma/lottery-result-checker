@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './'),
+      'cloudflare:workers': path.resolve(__dirname, './lib/cloudflare-workers-node.ts'),
     },
   },
   test: {

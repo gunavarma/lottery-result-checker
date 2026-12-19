@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { prisma } from '@/lib/prisma';
 import { requireAdminApi } from '@/lib/admin/session';
+import { enqueueOfficialDrawWhatsappResults } from '@/lib/whatsapp/result-template';
 
 export const POST: APIRoute = async ({ request }: { request: Request }) => {
   // Publishing a draw is the most consequential write on the site: it needs a
@@ -10,7 +11,7 @@ export const POST: APIRoute = async ({ request }: { request: Request }) => {
 
   try {
     const body = await request.json();
-    const { lotteryId, drawNumber, drawDate, drawTime, status, sourceUrl, verificationLevel, prizes } = body;
+    const { lotteryId, drawNumber, drawDate, drawTime, status, sourceUrl, sourceDocumentUrl, verificationLevel, prizes } = body;
 
     // Validate required fields
     if (!lotteryId || !drawNumber || !drawDate) {
@@ -101,6 +102,7 @@ export const POST: APIRoute = async ({ request }: { request: Request }) => {
           drawTime: drawTime || lottery.drawTime || '3:00 PM',
           status: status || 'PUBLISHED',
           sourceUrl: sourceUrl || lottery.code,
+          sourceDocumentUrl: typeof sourceDocumentUrl === 'string' && sourceDocumentUrl.trim() ? sourceDocumentUrl.trim() : null,
           verificationLevel: verificationLevel || 'OFFICIAL',
           publishedAt: new Date(),
         },
@@ -134,6 +136,23 @@ export const POST: APIRoute = async ({ request }: { request: Request }) => {
 
       return draw;
     });
+
+    if (
+      (status || 'PUBLISHED') === 'PUBLISHED' &&
+      (verificationLevel || 'OFFICIAL') === 'OFFICIAL' &&
+      typeof sourceDocumentUrl === 'string' &&
+      sourceDocumentUrl.trim()
+    ) {
+      try {
+        await enqueueOfficialDrawWhatsappResults({
+          drawId: result.id,
+          official: true,
+          hasPdf: true,
+        });
+      } catch (dispatchErr) {
+        console.warn('Failed to queue WhatsApp draw result templates from admin:', dispatchErr);
+      }
+    }
 
     // Fetch the complete created draw
     const fullDraw = await prisma.draw.findUnique({

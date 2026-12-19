@@ -1,14 +1,8 @@
-import { env as cloudflareEnv } from 'cloudflare:workers';
 import { formatINR } from '@/lib/format';
+import { getServerEnv } from '@/lib/server-env';
 import { decryptWhatsAppPhone } from '@/lib/whatsapp/phone-privacy';
+import { evaluateMembershipEligibility } from '@/lib/whatsapp/membership';
 import { prisma } from '@/lib/prisma';
-
-type WhatsAppEnv = {
-  WHATSAPP_ACCESS_TOKEN?: string;
-  WHATSAPP_PHONE_NUMBER_ID?: string;
-  WHATSAPP_DATA_ENCRYPTION_KEY?: string;
-  WHATSAPP_GRAPH_API_VERSION?: string;
-};
 
 type SendResult = { ok: true; messageId?: string } | {
   ok: false;
@@ -17,27 +11,40 @@ type SendResult = { ok: true; messageId?: string } | {
   message: string;
 };
 
-const TEMPLATE_NAME = 'kerala_draw_result_pdf';
-const TEMPLATE_LANGUAGE = 'en';
-const MAX_ATTEMPTS = 5;
+export const WHATSAPP_RESULT_TEMPLATE_NAME = 'kerala_draw_result_pdf';
+export const WHATSAPP_RESULT_TEMPLATE_LANGUAGE = 'en';
+export const WHATSAPP_MAX_DELIVERY_ATTEMPTS = 5;
 const BATCH_SIZE = 100;
 const CONCURRENCY = 10;
 
-function bindings(): WhatsAppEnv {
-  return cloudflareEnv as WhatsAppEnv;
-}
-
-function getRuntimeSetting(name: keyof WhatsAppEnv): string | undefined {
-  const bound = bindings()[name];
-  if (bound?.trim()) return bound.trim();
-  return typeof process === 'undefined' ? undefined : process.env[name]?.trim();
-}
+// Meta Graph API error codes that are transient rate-limit or service outages.
+const TRANSIENT_META_ERROR_CODES = new Set(['1', '2', '4', '17', '341', '130429', '131016']);
+// Meta Graph API error codes that are permanent recipient/auth/template/policy failures.
+const PERMANENT_META_ERROR_CODES = new Set([
+  '10',
+  '190',
+  '200',
+  '368',
+  '131008',
+  '131009',
+  '131026',
+  '131030',
+  '131031',
+  '131047',
+  '131051',
+  '132000',
+  '132001',
+  '132005',
+  '132007',
+  '132012',
+  '132015',
+]);
 
 export function whatsappResultSenderConfigured(): boolean {
   return Boolean(
-    getRuntimeSetting('WHATSAPP_ACCESS_TOKEN') &&
-    getRuntimeSetting('WHATSAPP_PHONE_NUMBER_ID') &&
-    getRuntimeSetting('WHATSAPP_DATA_ENCRYPTION_KEY'),
+    getServerEnv('WHATSAPP_ACCESS_TOKEN') &&
+    getServerEnv('WHATSAPP_PHONE_NUMBER_ID') &&
+    getServerEnv('WHATSAPP_DATA_ENCRYPTION_KEY'),
   );
 }
 
@@ -51,7 +58,51 @@ function formatDrawDate(value: Date): string {
 }
 
 function cleanText(value: string): string {
-  return value.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
+  let stripped = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    stripped += code <= 31 || code === 127 ? ' ' : value[i];
+  }
+  return stripped.replace(/\s+/g, ' ').trim();
+}
+
+function sanitizeErrorMessage(value: string): string {
+  // Never persist bearer tokens or E.164 phone numbers in operational error columns.
+  return cleanText(value)
+    .replace(/EAA[A-Za-z0-9_-]{12,}/g, '[redacted-token]')
+    .replace(/\+?[1-9]\d{7,14}/g, '[redacted-phone]')
+    .slice(0, 300);
+}
+
+export function classifyMetaDeliveryError(httpStatus: number, metaErrorCode?: string | number): {
+  retryable: boolean;
+  code: string;
+} {
+  const code = String(metaErrorCode || httpStatus);
+  if (PERMANENT_META_ERROR_CODES.has(code)) {
+    return { retryable: false, code };
+  }
+  if (TRANSIENT_META_ERROR_CODES.has(code) || httpStatus === 408 || httpStatus === 429 || httpStatus >= 500) {
+    return { retryable: true, code };
+  }
+  return { retryable: false, code };
+}
+
+function isRetryableException(error: any): boolean {
+  if (!error) return false;
+  const msg = String(error?.message || '');
+  if (
+    msg.includes('Invalid encrypted WhatsApp phone number') ||
+    msg.includes('Invalid WhatsApp data encryption key')
+  ) {
+    return false;
+  }
+  return (
+    error?.name === 'AbortError' ||
+    error?.name === 'TimeoutError' ||
+    error?.name === 'TypeError' ||
+    /network|fetch|timeout|timed out|socket|econnreset|enotfound|temporar/i.test(msg)
+  );
 }
 
 function ticketCheckText(
@@ -97,10 +148,15 @@ async function sendTemplate(input: {
   drawDate: string;
   ticketCheck: string;
 }): Promise<SendResult> {
-  const token = getRuntimeSetting('WHATSAPP_ACCESS_TOKEN');
-  const phoneNumberId = getRuntimeSetting('WHATSAPP_PHONE_NUMBER_ID');
+  const token = getServerEnv('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = getServerEnv('WHATSAPP_PHONE_NUMBER_ID');
   if (!token || !phoneNumberId) {
-    return { ok: false, retryable: false, code: 'CONFIG_MISSING', message: 'WhatsApp sender credentials are not configured.' };
+    return {
+      ok: false,
+      retryable: false,
+      code: 'CONFIG_MISSING',
+      message: 'WhatsApp sender credentials are not configured.',
+    };
   }
 
   let url: URL;
@@ -111,7 +167,7 @@ async function sendTemplate(input: {
     return { ok: false, retryable: false, code: 'PDF_URL_INVALID', message: 'Official PDF link is invalid.' };
   }
 
-  const version = getRuntimeSetting('WHATSAPP_GRAPH_API_VERSION') || 'v27.0';
+  const version = getServerEnv('WHATSAPP_GRAPH_API_VERSION') || 'v27.0';
   const response = await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(phoneNumberId)}/messages`, {
     method: 'POST',
     headers: {
@@ -124,8 +180,8 @@ async function sendTemplate(input: {
       to: input.recipient.replace(/^\+/, ''),
       type: 'template',
       template: {
-        name: TEMPLATE_NAME,
-        language: { code: TEMPLATE_LANGUAGE },
+        name: WHATSAPP_RESULT_TEMPLATE_NAME,
+        language: { code: WHATSAPP_RESULT_TEMPLATE_LANGUAGE },
         components: [
           {
             type: 'header',
@@ -154,12 +210,12 @@ async function sendTemplate(input: {
   };
   if (response.ok) return { ok: true, messageId: payload.messages?.[0]?.id };
 
-  const code = String(payload.error?.code || response.status);
+  const classified = classifyMetaDeliveryError(response.status, payload.error?.code);
   return {
     ok: false,
-    retryable: response.status === 429 || response.status >= 500,
-    code,
-    message: cleanText(payload.error?.message || `WhatsApp API returned HTTP ${response.status}`).slice(0, 300),
+    retryable: classified.retryable,
+    code: classified.code,
+    message: sanitizeErrorMessage(payload.error?.message || `WhatsApp API returned HTTP ${response.status}`),
   };
 }
 
@@ -170,20 +226,65 @@ export async function enqueueOfficialDrawWhatsappResults(input: {
 }): Promise<number> {
   if (!input.official || !input.hasPdf) return 0;
 
+  const draw = await prisma.draw.findUnique({
+    where: { id: input.drawId },
+    select: {
+      id: true,
+      status: true,
+      verificationLevel: true,
+      sourceDocumentUrl: true,
+    },
+  });
+  if (!draw || draw.status !== 'PUBLISHED' || draw.verificationLevel !== 'OFFICIAL' || !draw.sourceDocumentUrl) {
+    return 0;
+  }
+  try {
+    if (new URL(draw.sourceDocumentUrl).protocol !== 'https:') return 0;
+  } catch {
+    return 0;
+  }
+
   const now = new Date();
   const memberships = await prisma.razorpayMembership.findMany({
     where: {
       status: 'ACTIVE',
+      whatsappOptedIn: true,
+      consentedAt: { not: null },
       whatsappOptedOutAt: null,
+      accessRevokedReason: null,
       planCode: { not: 'live_test' },
       currentPeriodEnd: { gt: now },
     },
-    select: { id: true },
+    select: {
+      id: true,
+      phoneHash: true,
+      phoneEncrypted: true,
+      planCode: true,
+      status: true,
+      whatsappOptedIn: true,
+      consentedAt: true,
+      whatsappOptedOutAt: true,
+      accessRevokedReason: true,
+      currentPeriodStart: true,
+      currentPeriodEnd: true,
+    },
   });
   if (memberships.length === 0) return 0;
 
+  const phoneHashes = Array.from(new Set(memberships.map((m) => m.phoneHash)));
+  const whatsappSubs = await prisma.whatsappSubscription.findMany({
+    where: { phoneHash: { in: phoneHashes } },
+    select: { phoneHash: true, status: true, consentedAt: true, optedOutAt: true },
+  });
+  const subByHash = new Map(whatsappSubs.map((sub) => [sub.phoneHash, sub]));
+
+  const eligibleMemberships = memberships.filter((membership) =>
+    evaluateMembershipEligibility(membership, subByHash.get(membership.phoneHash), now).eligible,
+  );
+  if (eligibleMemberships.length === 0) return 0;
+
   const inserted = await prisma.whatsappResultDelivery.createMany({
-    data: memberships.map(({ id }) => ({ drawId: input.drawId, membershipId: id })),
+    data: eligibleMemberships.map(({ id }) => ({ drawId: input.drawId, membershipId: id })),
     skipDuplicates: true,
   });
   return inserted.count;
@@ -192,8 +293,18 @@ export async function enqueueOfficialDrawWhatsappResults(input: {
 async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' | 'skipped' | 'retry' | 'failed'> {
   const now = new Date();
   const claim = await prisma.whatsappResultDelivery.updateMany({
-    where: { id: deliveryId, status: 'QUEUED', nextAttemptAt: { lte: now } },
-    data: { status: 'SENDING', attemptCount: { increment: 1 }, claimedAt: now },
+    where: {
+      id: deliveryId,
+      status: 'QUEUED',
+      providerMessageId: null,
+      nextAttemptAt: { lte: now },
+    },
+    data: {
+      status: 'SENDING',
+      attemptCount: { increment: 1 },
+      claimedAt: now,
+      lastAttemptAt: now,
+    },
   });
   if (claim.count === 0) return 'skipped';
 
@@ -202,17 +313,25 @@ async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' |
     select: {
       id: true,
       attemptCount: true,
+      providerMessageId: true,
       membership: {
         select: {
+          planCode: true,
           status: true,
+          phoneHash: true,
           phoneEncrypted: true,
           watchlistUserId: true,
+          whatsappOptedIn: true,
+          consentedAt: true,
           whatsappOptedOutAt: true,
+          accessRevokedReason: true,
+          currentPeriodStart: true,
           currentPeriodEnd: true,
         },
       },
       draw: {
         select: {
+          status: true,
           drawNumber: true,
           drawDate: true,
           verificationLevel: true,
@@ -231,24 +350,42 @@ async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' |
     },
   });
 
-  if (
-    !delivery ||
-    delivery.membership.status !== 'ACTIVE' ||
-    delivery.membership.whatsappOptedOutAt ||
-    !delivery.membership.currentPeriodEnd ||
-    delivery.membership.currentPeriodEnd <= now
-  ) {
+  if (!delivery || delivery.providerMessageId) {
+    return 'skipped';
+  }
+
+  const whatsappSub = await prisma.whatsappSubscription.findUnique({
+    where: { phoneHash: delivery.membership.phoneHash },
+    select: { status: true, consentedAt: true, optedOutAt: true },
+  });
+
+  const eligibility = evaluateMembershipEligibility(delivery.membership, whatsappSub, now);
+  if (!eligibility.eligible) {
     await prisma.whatsappResultDelivery.update({
       where: { id: deliveryId },
-      data: { status: 'SKIPPED', errorCode: 'MEMBERSHIP_INACTIVE', claimedAt: null },
+      data: {
+        status: 'SKIPPED',
+        errorCode: eligibility.reason,
+        errorMessage: 'Membership is inactive, expired, or opted out.',
+        claimedAt: null,
+      },
     });
     return 'skipped';
   }
 
-  if (delivery.draw.verificationLevel !== 'OFFICIAL' || !delivery.draw.sourceDocumentUrl) {
+  if (
+    delivery.draw.status !== 'PUBLISHED' ||
+    delivery.draw.verificationLevel !== 'OFFICIAL' ||
+    !delivery.draw.sourceDocumentUrl
+  ) {
     await prisma.whatsappResultDelivery.update({
       where: { id: deliveryId },
-      data: { status: 'SKIPPED', errorCode: 'OFFICIAL_PDF_MISSING', errorMessage: 'No official result PDF is available.', claimedAt: null },
+      data: {
+        status: 'SKIPPED',
+        errorCode: 'OFFICIAL_PDF_MISSING',
+        errorMessage: 'No official result PDF is available.',
+        claimedAt: null,
+      },
     });
     return 'skipped';
   }
@@ -273,52 +410,122 @@ async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' |
     });
 
     if (result.ok) {
+      const sentAt = new Date();
       await prisma.whatsappResultDelivery.update({
         where: { id: deliveryId },
-        data: { status: 'SENT', sentAt: new Date(), providerMessageId: result.messageId || null, claimedAt: null, errorCode: null, errorMessage: null },
+        data: {
+          status: 'SENT',
+          providerStatus: 'ACCEPTED',
+          providerStatusAt: sentAt,
+          sentAt,
+          providerMessageId: result.messageId || null,
+          claimedAt: null,
+          errorCode: null,
+          errorMessage: null,
+        },
       });
       return 'sent';
     }
 
-    const retry = result.retryable && delivery.attemptCount < MAX_ATTEMPTS;
+    const retry = result.retryable && delivery.attemptCount < WHATSAPP_MAX_DELIVERY_ATTEMPTS;
     const retryMinutes = Math.min(2 ** Math.max(0, delivery.attemptCount - 1), 60);
     await prisma.whatsappResultDelivery.update({
       where: { id: deliveryId },
       data: {
         status: retry ? 'QUEUED' : 'FAILED',
+        providerStatus: retry ? null : 'FAILED',
+        providerStatusAt: retry ? null : now,
         nextAttemptAt: retry ? new Date(Date.now() + retryMinutes * 60_000) : now,
         claimedAt: null,
         errorCode: result.code.slice(0, 64),
         errorMessage: result.message,
       },
     });
+    if (!retry) {
+      console.error('[WhatsApp delivery] Permanent or exhausted failure.', {
+        deliveryId,
+        drawNumber: delivery.draw.drawNumber,
+        attemptCount: delivery.attemptCount,
+        errorCode: result.code,
+      });
+    }
     return retry ? 'retry' : 'failed';
   } catch (error: any) {
-    const retry = delivery.attemptCount < MAX_ATTEMPTS;
+    const retry = isRetryableException(error) && delivery.attemptCount < WHATSAPP_MAX_DELIVERY_ATTEMPTS;
     const retryMinutes = Math.min(2 ** Math.max(0, delivery.attemptCount - 1), 60);
+    const errorCode = String(error?.message || '').includes('decrypt') ? 'DECRYPT_FAILED' : 'DELIVERY_ERROR';
+    const sanitized = sanitizeErrorMessage(error?.message || 'Delivery failed.');
     await prisma.whatsappResultDelivery.update({
       where: { id: deliveryId },
       data: {
         status: retry ? 'QUEUED' : 'FAILED',
+        providerStatus: retry ? null : 'FAILED',
+        providerStatusAt: retry ? null : now,
         nextAttemptAt: retry ? new Date(Date.now() + retryMinutes * 60_000) : now,
         claimedAt: null,
-        errorCode: 'DELIVERY_ERROR',
-        errorMessage: cleanText(error?.message || 'Delivery failed.').slice(0, 300),
+        errorCode,
+        errorMessage: sanitized,
       },
     });
+    if (!retry) {
+      console.error('[WhatsApp delivery] Failed without further retries.', {
+        deliveryId,
+        drawNumber: delivery.draw.drawNumber,
+        attemptCount: delivery.attemptCount,
+        errorCode,
+      });
+    }
     return retry ? 'retry' : 'failed';
   }
 }
 
 export async function dispatchQueuedWhatsappResultTemplates(dataKey: string) {
-  const staleClaimTime = new Date(Date.now() - 15 * 60_000);
+  const now = new Date();
+  const staleClaimTime = new Date(now.getTime() - 15 * 60_000);
+
+  // Never resend a message that already received a Meta message ID.
   await prisma.whatsappResultDelivery.updateMany({
-    where: { status: 'SENDING', claimedAt: { lt: staleClaimTime } },
-    data: { status: 'QUEUED', claimedAt: null, nextAttemptAt: new Date() },
+    where: {
+      status: 'SENDING',
+      claimedAt: { lt: staleClaimTime },
+      providerMessageId: { not: null },
+    },
+    data: { status: 'SENT', providerStatus: 'ACCEPTED', claimedAt: null },
+  });
+
+  await prisma.whatsappResultDelivery.updateMany({
+    where: {
+      status: 'SENDING',
+      claimedAt: { lt: staleClaimTime },
+      providerMessageId: null,
+      attemptCount: { lt: WHATSAPP_MAX_DELIVERY_ATTEMPTS },
+    },
+    data: { status: 'QUEUED', claimedAt: null, nextAttemptAt: now },
+  });
+
+  await prisma.whatsappResultDelivery.updateMany({
+    where: {
+      status: 'SENDING',
+      claimedAt: { lt: staleClaimTime },
+      providerMessageId: null,
+      attemptCount: { gte: WHATSAPP_MAX_DELIVERY_ATTEMPTS },
+    },
+    data: {
+      status: 'FAILED',
+      providerStatus: 'FAILED',
+      providerStatusAt: now,
+      claimedAt: null,
+      errorCode: 'STALE_SEND_TIMEOUT',
+      errorMessage: 'Delivery claim timed out after maximum attempts.',
+    },
   });
 
   const due = await prisma.whatsappResultDelivery.findMany({
-    where: { status: 'QUEUED', nextAttemptAt: { lte: new Date() } },
+    where: {
+      status: 'QUEUED',
+      providerMessageId: null,
+      nextAttemptAt: { lte: now },
+    },
     orderBy: { createdAt: 'asc' },
     take: BATCH_SIZE,
     select: { id: true },
@@ -330,5 +537,194 @@ export async function dispatchQueuedWhatsappResultTemplates(dataKey: string) {
     const results = await Promise.all(batch.map(({ id }) => deliverOne(id, dataKey)));
     for (const status of results) totals[status] += 1;
   }
+
+  if (totals.failed > 0 || totals.retry > 0) {
+    console.warn('[WhatsApp delivery] Dispatch batch completed with failures/retries.', totals);
+  }
   return totals;
+}
+
+const PROVIDER_STATUS_RANK: Record<string, number> = {
+  ACCEPTED: 1,
+  SENT: 2,
+  DELIVERED: 3,
+  READ: 4,
+};
+
+export type MetaStatusUpdate = {
+  id?: string;
+  status?: string;
+  timestamp?: string;
+  errors?: Array<{ code?: number | string; title?: string; message?: string }>;
+};
+
+export async function applyMetaMessageStatusUpdate(statusEvent: MetaStatusUpdate): Promise<boolean> {
+  const providerMessageId = statusEvent.id?.trim();
+  const rawStatus = statusEvent.status?.trim().toLowerCase();
+  if (!providerMessageId || !rawStatus) return false;
+
+  const existing = await prisma.whatsappResultDelivery.findFirst({
+    where: { providerMessageId },
+    select: { id: true, status: true, providerStatus: true, deliveredAt: true, readAt: true },
+  });
+  if (!existing) return false;
+
+  const parsedTs =
+    statusEvent.timestamp && /^\d+$/.test(statusEvent.timestamp)
+      ? new Date(Number(statusEvent.timestamp) * 1000)
+      : new Date();
+  const eventTime = Number.isFinite(parsedTs.getTime()) ? parsedTs : new Date();
+
+  if (rawStatus === 'failed') {
+    if (existing.providerStatus === 'DELIVERED' || existing.providerStatus === 'READ') {
+      return false;
+    }
+    const err = statusEvent.errors?.[0];
+    const errorCode = String(err?.code || 'META_DELIVERY_FAILED').slice(0, 64);
+    const errorMessage = sanitizeErrorMessage(err?.message || err?.title || 'Meta reported delivery failure.');
+    await prisma.whatsappResultDelivery.update({
+      where: { id: existing.id },
+      data: {
+        status: 'FAILED',
+        providerStatus: 'FAILED',
+        providerStatusAt: eventTime,
+        errorCode,
+        errorMessage,
+      },
+    });
+    console.error('[WhatsApp webhook] Meta reported async delivery failure.', {
+      deliveryId: existing.id,
+      errorCode,
+    });
+    return true;
+  }
+
+  const normalized = rawStatus.toUpperCase();
+  const nextRank = PROVIDER_STATUS_RANK[normalized];
+  if (!nextRank) return false;
+
+  const currentRank = existing.providerStatus ? (PROVIDER_STATUS_RANK[existing.providerStatus] ?? 0) : 0;
+  if (nextRank <= currentRank) return false;
+
+  await prisma.whatsappResultDelivery.update({
+    where: { id: existing.id },
+    data: {
+      providerStatus: normalized,
+      providerStatusAt: eventTime,
+      ...(normalized === 'DELIVERED' ? { deliveredAt: existing.deliveredAt || eventTime } : {}),
+      ...(normalized === 'READ'
+        ? {
+            deliveredAt: existing.deliveredAt || eventTime,
+            readAt: existing.readAt || eventTime,
+          }
+        : {}),
+    },
+  });
+  return true;
+}
+
+export type SafeRetryResult =
+  | { ok: true; deliveryId: string }
+  | { ok: false; status: number; reason: string };
+
+/**
+ * Re-queues a failed delivery ONLY when Meta never accepted a message
+ * (`providerMessageId === null`) and the membership + official PDF are still eligible.
+ */
+export async function safeRetryWhatsappDelivery(
+  deliveryId: string,
+  now: Date = new Date(),
+): Promise<SafeRetryResult> {
+  const delivery = await prisma.whatsappResultDelivery.findUnique({
+    where: { id: deliveryId },
+    select: {
+      id: true,
+      status: true,
+      providerMessageId: true,
+      membership: {
+        select: {
+          planCode: true,
+          status: true,
+          phoneHash: true,
+          phoneEncrypted: true,
+          whatsappOptedIn: true,
+          consentedAt: true,
+          whatsappOptedOutAt: true,
+          accessRevokedReason: true,
+          currentPeriodStart: true,
+          currentPeriodEnd: true,
+        },
+      },
+      draw: {
+        select: {
+          status: true,
+          verificationLevel: true,
+          sourceDocumentUrl: true,
+        },
+      },
+    },
+  });
+
+  if (!delivery) {
+    return { ok: false, status: 404, reason: 'Delivery record not found.' };
+  }
+  if (delivery.providerMessageId) {
+    return {
+      ok: false,
+      status: 409,
+      reason: 'Cannot retry: Meta already accepted this message (providerMessageId is already recorded).',
+    };
+  }
+  if (delivery.status !== 'FAILED') {
+    return {
+      ok: false,
+      status: 409,
+      reason: `Cannot retry delivery in status ${delivery.status}; only FAILED deliveries without a Meta message ID can be retried.`,
+    };
+  }
+  if (
+    delivery.draw.status !== 'PUBLISHED' ||
+    delivery.draw.verificationLevel !== 'OFFICIAL' ||
+    !delivery.draw.sourceDocumentUrl
+  ) {
+    return { ok: false, status: 409, reason: 'Official result PDF is missing for this draw.' };
+  }
+
+  const whatsappSub = await prisma.whatsappSubscription.findUnique({
+    where: { phoneHash: delivery.membership.phoneHash },
+    select: { status: true, consentedAt: true, optedOutAt: true },
+  });
+  const eligibility = evaluateMembershipEligibility(delivery.membership, whatsappSub, now);
+  if (!eligibility.eligible) {
+    return {
+      ok: false,
+      status: 409,
+      reason: `Cannot retry: membership is ineligible (${eligibility.reason}).`,
+    };
+  }
+
+  const updated = await prisma.whatsappResultDelivery.updateMany({
+    where: {
+      id: deliveryId,
+      status: 'FAILED',
+      providerMessageId: null,
+    },
+    data: {
+      status: 'QUEUED',
+      providerStatus: null,
+      providerStatusAt: null,
+      attemptCount: 0,
+      manualRetryCount: { increment: 1 },
+      nextAttemptAt: now,
+      claimedAt: null,
+      errorCode: null,
+      errorMessage: null,
+    },
+  });
+
+  if (updated.count === 0) {
+    return { ok: false, status: 409, reason: 'Delivery state changed concurrently; reload and inspect before retrying.' };
+  }
+
+  return { ok: true, deliveryId };
 }

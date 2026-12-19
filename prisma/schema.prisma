@@ -316,26 +316,60 @@ model WhatsappSubscription {
 // encrypted at rest; the keyed hash links a purchase to WhatsApp consent
 // without storing a plain phone number.
 model RazorpayMembership {
-  id                    String    @id @default(cuid())
-  phoneHash             String
-  phoneEncrypted        String
-  watchlistUserId       String?
-  planCode              String
-  planId                String
-  razorpaySubscriptionId String   @unique
-  status                String    @default("CREATED") // CREATED, AUTHENTICATED, ACTIVE, PENDING, HALTED, PAUSED, CANCELLED, COMPLETED
-  latestPaymentId       String?
-  currentPeriodStart    DateTime?
-  currentPeriodEnd      DateTime?
-  consentedAt           DateTime
-  whatsappOptedOutAt    DateTime?
-  lastWebhookAt         DateTime?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  resultDeliveries      WhatsappResultDelivery[]
+  id                     String    @id @default(cuid())
+  phoneHash              String
+  phoneEncrypted         String
+  watchlistUserId        String?
+  planCode               String
+  planId                 String
+  razorpaySubscriptionId String    @unique
+  status                 String    @default("CREATED") // CREATED, AUTHENTICATED, ACTIVE, PENDING, HALTED, PAUSED, CANCELLED, COMPLETED, EXPIRED, REFUNDED, DISPUTED
+  latestPaymentId        String?
+  lastPaymentStatus      String?
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  whatsappOptedIn        Boolean   @default(true)
+  consentedAt            DateTime?
+  whatsappOptedOutAt     DateTime?
+  lastWebhookAt          DateTime?
+  lastEventAt            DateTime?
+  lastEventType          String?
+  cancelledAt            DateTime?
+  pausedAt               DateTime?
+  haltedAt               DateTime?
+  expiredAt              DateTime?
+  refundedAt             DateTime?
+  disputedAt             DateTime?
+  accessRevokedReason    String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  resultDeliveries       WhatsappResultDelivery[]
+  payments               RazorpayMembershipPayment[]
 
   @@index([phoneHash, status])
   @@index([status, currentPeriodEnd])
+  @@index([latestPaymentId])
+}
+
+model RazorpayMembershipPayment {
+  id                     String    @id @default(cuid())
+  membershipId           String
+  razorpayPaymentId      String    @unique
+  razorpaySubscriptionId String
+  status                 String    // AUTHORIZED, CAPTURED, FAILED, REFUNDED, DISPUTED
+  amountPaise            Int?
+  refundStatus           String?
+  disputeStatus          String?
+  paidAt                 DateTime?
+  refundedAt             DateTime?
+  disputedAt             DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  membership RazorpayMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId, status])
+  @@index([razorpaySubscriptionId])
 }
 
 model WhatsappResultDelivery {
@@ -343,10 +377,16 @@ model WhatsappResultDelivery {
   drawId            String
   membershipId      String
   status            String    @default("QUEUED") // QUEUED, SENDING, SENT, FAILED, SKIPPED
+  providerStatus    String?   // ACCEPTED, SENT, DELIVERED, READ, FAILED
+  providerStatusAt  DateTime?
   attemptCount      Int       @default(0)
+  manualRetryCount  Int       @default(0)
   nextAttemptAt     DateTime  @default(now())
+  lastAttemptAt     DateTime?
   claimedAt         DateTime?
   sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
   providerMessageId String?
   errorCode         String?
   errorMessage      String?
@@ -359,15 +399,22 @@ model WhatsappResultDelivery {
   @@unique([drawId, membershipId])
   @@index([status, nextAttemptAt])
   @@index([membershipId, status])
+  @@index([providerMessageId])
 }
 
 model RazorpayWebhookEvent {
-  id        String   @id @default(cuid())
-  eventId   String   @unique
-  eventType String
-  createdAt DateTime @default(now())
+  id             String    @id @default(cuid())
+  eventId        String    @unique
+  eventType      String
+  subscriptionId String?
+  paymentId      String?
+  eventCreatedAt DateTime?
+  outcome        String?
+  note           String?
+  createdAt      DateTime  @default(now())
 
   @@index([eventType, createdAt])
+  @@index([subscriptionId, createdAt])
 }
 
 model FavoriteLottery {

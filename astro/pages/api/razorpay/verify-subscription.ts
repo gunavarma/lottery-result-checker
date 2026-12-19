@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { verifySubscriptionSignature } from '@/lib/razorpay';
 import { prisma } from '@/lib/prisma';
+import { buildCustomerMembershipSummary } from '@/lib/whatsapp/membership';
+import { buildMembershipSessionSetCookieHeader } from '@/lib/whatsapp/membership-session';
 
 export const prerender = false;
 
@@ -31,14 +33,55 @@ export const POST: APIRoute = async ({ request }) => {
     return Response.json({ success: false, error: 'Payment authorization could not be verified.' }, { status: 400 });
   }
 
-  await prisma.razorpayMembership.update({
-    where: { razorpaySubscriptionId: subscriptionId },
-    data: { status: membership.status === 'ACTIVE' ? 'ACTIVE' : 'AUTHENTICATED', latestPaymentId: paymentId },
+  // Client checkout verification never activates paid delivery access on its own.
+  // Only advance CREATED -> AUTHENTICATED; preserve ACTIVE or any later webhook state.
+  await prisma.$transaction(async (tx) => {
+    await tx.razorpayMembership.updateMany({
+      where: {
+        id: membership.id,
+        status: 'CREATED',
+      },
+      data: {
+        status: 'AUTHENTICATED',
+        latestPaymentId: paymentId,
+      },
+    });
+
+    await tx.razorpayMembershipPayment.upsert({
+      where: { razorpayPaymentId: paymentId },
+      update: {},
+      create: {
+        membershipId: membership.id,
+        razorpayPaymentId: paymentId,
+        razorpaySubscriptionId: membership.razorpaySubscriptionId,
+        status: 'AUTHORIZED',
+      },
+    });
   });
+
+  const refreshed = await prisma.razorpayMembership.findUnique({
+    where: { id: membership.id },
+  });
+  const whatsappSub = await prisma.whatsappSubscription.findUnique({
+    where: { phoneHash: membership.phoneHash },
+    select: { status: true, consentedAt: true, optedOutAt: true },
+  });
+
+  const summary = refreshed
+    ? buildCustomerMembershipSummary({ ...refreshed, lastDelivery: null }, whatsappSub)
+    : null;
+
+  const headers = new Headers({ 'Cache-Control': 'no-store' });
+  const sessionCookie = buildMembershipSessionSetCookieHeader(membership.id, request);
+  if (sessionCookie) headers.set('Set-Cookie', sessionCookie);
 
   return Response.json({
     success: true,
-    status: 'AUTHENTICATED',
-    message: 'Your recurring payment authorization was received. Membership activation follows Razorpay confirmation.',
-  }, { headers: { 'Cache-Control': 'no-store' } });
+    status: refreshed?.status || membership.status,
+    subscription: summary,
+    message:
+      refreshed?.status === 'ACTIVE'
+        ? 'Your subscription is active.'
+        : 'Your recurring payment authorization was received. WhatsApp alerts activate once Razorpay confirms the payment.',
+  }, { headers });
 };
