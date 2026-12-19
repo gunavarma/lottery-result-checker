@@ -170,8 +170,14 @@ export async function enqueueOfficialDrawWhatsappResults(input: {
 }): Promise<number> {
   if (!input.official || !input.hasPdf) return 0;
 
+  const now = new Date();
   const memberships = await prisma.razorpayMembership.findMany({
-    where: { status: 'ACTIVE', whatsappOptedOutAt: null, planCode: { not: 'live_test' } },
+    where: {
+      status: 'ACTIVE',
+      whatsappOptedOutAt: null,
+      planCode: { not: 'live_test' },
+      currentPeriodEnd: { gt: now },
+    },
     select: { id: true },
   });
   if (memberships.length === 0) return 0;
@@ -202,6 +208,7 @@ async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' |
           phoneEncrypted: true,
           watchlistUserId: true,
           whatsappOptedOutAt: true,
+          currentPeriodEnd: true,
         },
       },
       draw: {
@@ -224,8 +231,17 @@ async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' |
     },
   });
 
-  if (!delivery || delivery.membership.status !== 'ACTIVE' || delivery.membership.whatsappOptedOutAt) {
-    await prisma.whatsappResultDelivery.update({ where: { id: deliveryId }, data: { status: 'SKIPPED', claimedAt: null } });
+  if (
+    !delivery ||
+    delivery.membership.status !== 'ACTIVE' ||
+    delivery.membership.whatsappOptedOutAt ||
+    !delivery.membership.currentPeriodEnd ||
+    delivery.membership.currentPeriodEnd <= now
+  ) {
+    await prisma.whatsappResultDelivery.update({
+      where: { id: deliveryId },
+      data: { status: 'SKIPPED', errorCode: 'MEMBERSHIP_INACTIVE', claimedAt: null },
+    });
     return 'skipped';
   }
 

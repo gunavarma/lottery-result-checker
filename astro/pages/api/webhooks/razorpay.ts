@@ -57,16 +57,32 @@ export const POST: APIRoute = async ({ request }) => {
       if (!membership) return;
 
       await tx.razorpayWebhookEvent.create({ data: { eventId, eventType } });
-      await tx.razorpayMembership.update({
-        where: { razorpaySubscriptionId: subscriptionId },
-        data: {
-          status,
-          latestPaymentId: payment?.id || membership.latestPaymentId,
-          currentPeriodStart: fromUnix(subscription?.current_start) || membership.currentPeriodStart,
-          currentPeriodEnd: fromUnix(subscription?.current_end) || membership.currentPeriodEnd,
-          lastWebhookAt: new Date(),
-        },
-      });
+      const data = {
+        status,
+        latestPaymentId: payment?.id || membership.latestPaymentId,
+        currentPeriodStart: fromUnix(subscription?.current_start) || membership.currentPeriodStart,
+        currentPeriodEnd: fromUnix(subscription?.current_end) || membership.currentPeriodEnd,
+        lastWebhookAt: new Date(),
+      };
+
+      if (eventType === 'subscription.authenticated') {
+        // Razorpay can deliver authenticated and activated/charged events close
+        // together. A delayed authorization event must not turn a paid active
+        // membership back into AUTHENTICATED (which suppresses result alerts).
+        // The conditional write also protects against that race between workers.
+        await tx.razorpayMembership.updateMany({
+          where: {
+            razorpaySubscriptionId: subscriptionId,
+            status: { in: ['CREATED', 'AUTHENTICATED', 'PENDING'] },
+          },
+          data,
+        });
+      } else {
+        await tx.razorpayMembership.update({
+          where: { razorpaySubscriptionId: subscriptionId },
+          data,
+        });
+      }
     });
     return new Response('Accepted', { status: 200 });
   } catch (error: any) {
