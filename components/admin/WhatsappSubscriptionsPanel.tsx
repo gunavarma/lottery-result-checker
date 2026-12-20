@@ -165,6 +165,7 @@ export function WhatsappSubscriptionsPanel({
   // Modals / cross-tab links
   const [selectedMembershipId, setSelectedMembershipId] = useState<string | null>(null);
   const [sendTargetMembershipId, setSendTargetMembershipId] = useState<string | null>(null);
+  const [showTechDetails, setShowTechDetails] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadOperationalStatus = useCallback(async () => {
@@ -273,109 +274,114 @@ export function WhatsappSubscriptionsPanel({
 
   return (
     <div className="space-y-6">
-      {/* Header & Operational Health */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E7E3] pb-3 dark:border-slate-800">
-        <div>
-          <h2 className="text-xl font-extrabold text-[#17201D] dark:text-slate-100">WhatsApp Subscriber & Delivery Center</h2>
-          <p className="text-xs text-[#68736E] dark:text-slate-400">
-            Phone numbers stay encrypted at rest and masked by default. Full numbers are never logged or stored in browser storage.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
-              senderConfigured ? 'bg-[#16845B]/10 text-[#16845B] dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {senderConfigured ? 'Sender configured' : 'Sender incomplete'}
-          </span>
-          <button
-            type="button"
-            onClick={refreshAll}
-            disabled={loading || dirLoading}
-            className="p-2.5 rounded-xl bg-white border border-[#E2E7E3] hover:bg-[#F7F7F4] text-[#17201D] transition-colors disabled:opacity-40 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            title="Refresh all"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading || dirLoading ? 'animate-spin text-[#0B3B32]' : ''}`} />
-          </button>
-        </div>
-      </div>
+      {/* Clean top status bar — technical details tucked behind toggle */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSubTab('directory')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+                subTab === 'directory' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              Customers ({subscriberTotal})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('send')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+                subTab === 'send' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Send className="h-4 w-4" />
+              Send Alert
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('deliveries')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+                subTab === 'deliveries' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              <RotateCcw className="h-4 w-4" />
+              Message Log
+            </button>
+          </div>
 
-      {/* Operational Health + Webhook Heartbeats + Monthly Usage */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-2 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="font-bold uppercase tracking-wider text-[#68736E]">Configuration Health</div>
-          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-            <span>WhatsApp API: <strong>{health?.senderConfigured ? 'Ready' : 'Missing'}</strong></span>
-            <span>Encryption: <strong>{health?.encryptionConfigured ? 'Ready' : 'Missing'}</strong></span>
-            <span>Razorpay API: <strong>{health?.razorpayConfigured ? 'Ready' : 'Missing'}</strong></span>
-            <span>Meta Webhook: <strong>{health?.metaWebhookConfigured ? 'Ready' : 'Missing'}</strong></span>
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
+                senderConfigured ? 'bg-[#16845B]/10 text-[#16845B] dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {senderConfigured ? 'Ready to send' : 'Setup needed'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowTechDetails((prev) => !prev)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {showTechDetails ? 'Hide details' : 'System status'}
+            </button>
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={loading || dirLoading}
+              className="p-2 rounded-xl bg-white border border-[#E2E7E3] hover:bg-[#F7F7F4] text-[#17201D] transition-colors disabled:opacity-40 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              title="Refresh"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading || dirLoading ? 'animate-spin text-[#0B3B32] dark:text-emerald-400' : ''}`} />
+            </button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="font-bold uppercase tracking-wider text-[#68736E]">Last Successful Webhooks</div>
-          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
-            <strong>Razorpay:</strong> {formatDateTime(health?.lastRazorpayWebhookAt || null)}
-            {health?.lastRazorpayEventType ? ` (${health.lastRazorpayEventType})` : ''}
-          </div>
-          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
-            <strong>Meta WhatsApp:</strong> {formatDateTime(health?.lastMetaWebhookAt || null)}
-            {health?.lastMetaEventType ? ` (${health.lastMetaEventType})` : ''}
-          </div>
-        </div>
+        <p className="text-xs text-[#68736E] dark:text-slate-400">
+          Customer phone numbers are hidden for privacy. Click a customer row to view their full timeline or reveal their number.
+        </p>
 
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="font-bold uppercase tracking-wider text-[#68736E]">
-            Monthly Usage {monthlyUsage ? `(${monthlyUsage.monthLabel})` : ''}
-          </div>
-          <div className="flex flex-wrap gap-3 text-[11px] text-[#17201D] dark:text-slate-200">
-            <span>Accepted/Sent: <strong>{monthlyUsage?.sentOrAcceptedCount ?? 0}</strong></span>
-            <span>Delivered: <strong>{monthlyUsage?.deliveredCount ?? 0}</strong></span>
-            <span>Read: <strong>{monthlyUsage?.readCount ?? 0}</strong></span>
-            <span>Failed: <strong>{monthlyUsage?.failedCount ?? 0}</strong></span>
-          </div>
-          <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
-            {monthlyUsage?.quota !== null && monthlyUsage?.quota !== undefined
-              ? `Configured quota: ${monthlyUsage.sentOrAcceptedCount} / ${monthlyUsage.quota} (${Math.max(0, monthlyUsage.quota - monthlyUsage.sentOrAcceptedCount)} remaining)`
-              : 'No monthly quota configured (WHATSAPP_MONTHLY_MESSAGE_QUOTA unset).'}
-          </div>
-        </div>
-      </div>
+        {showTechDetails && (
+          <div className="grid gap-4 md:grid-cols-3 pt-1">
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-2 dark:border-slate-800 dark:bg-slate-900/90">
+              <div className="font-bold text-[#17201D] dark:text-slate-100">Connected Services</div>
+              <div className="grid grid-cols-1 gap-1.5 text-xs text-[#34423B] dark:text-slate-300">
+                <span>WhatsApp sending: <strong>{health?.senderConfigured ? 'Connected' : 'Not set up'}</strong></span>
+                <span>Phone privacy lock: <strong>{health?.encryptionConfigured ? 'Connected' : 'Not set up'}</strong></span>
+                <span>Razorpay payments: <strong>{health?.razorpayConfigured ? 'Connected' : 'Not set up'}</strong></span>
+                <span>Delivery updates: <strong>{health?.metaWebhookConfigured ? 'Connected' : 'Not set up'}</strong></span>
+              </div>
+            </div>
 
-      {/* Sub-navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E2E7E3] pb-2 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => setSubTab('directory')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            subTab === 'directory' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Users className="h-3.5 w-3.5" />
-          Subscriber Directory ({subscriberTotal})
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('send')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            subTab === 'send' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Send className="h-3.5 w-3.5" />
-          Safe Manual Send
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('deliveries')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            subTab === 'deliveries' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
-          }`}
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          Deliveries, Retries & Audit Log
-        </button>
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-900/90">
+              <div className="font-bold text-[#17201D] dark:text-slate-100">Last Updates Received</div>
+              <div className="text-xs text-[#34423B] dark:text-slate-300">
+                <strong>Payments (Razorpay):</strong> {formatDateTime(health?.lastRazorpayWebhookAt || null)}
+              </div>
+              <div className="text-xs text-[#34423B] dark:text-slate-300">
+                <strong>WhatsApp (Meta):</strong> {formatDateTime(health?.lastMetaWebhookAt || null)}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-900/90">
+              <div className="font-bold text-[#17201D] dark:text-slate-100">
+                This Month {monthlyUsage ? `(${monthlyUsage.monthLabel})` : ''}
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs text-[#17201D] dark:text-slate-200">
+                <span>Sent: <strong>{monthlyUsage?.sentOrAcceptedCount ?? 0}</strong></span>
+                <span>Delivered: <strong>{monthlyUsage?.deliveredCount ?? 0}</strong></span>
+                <span>Read: <strong>{monthlyUsage?.readCount ?? 0}</strong></span>
+                <span>Failed: <strong>{monthlyUsage?.failedCount ?? 0}</strong></span>
+              </div>
+              <div className="text-xs text-[#5F6B66] dark:text-slate-400">
+                {monthlyUsage?.quota !== null && monthlyUsage?.quota !== undefined
+                  ? `${monthlyUsage.sentOrAcceptedCount} of ${monthlyUsage.quota} monthly limit used`
+                  : 'No monthly message limit set.'}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {feedback && (
@@ -402,7 +408,7 @@ export function WhatsappSubscriptionsPanel({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search phone, email, name, or sub_..."
+                placeholder="Search name, phone, email, or payment ID"
                 className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] py-2 pl-9 pr-3 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </label>

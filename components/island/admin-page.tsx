@@ -56,31 +56,26 @@ export interface AdminPageProps {
   isDevFallback?: boolean;
 }
 
-const SECTION_META: Record<AdminSectionId, { title: string; subtitle: string; eyebrow: string }> = {
+const SECTION_META: Record<AdminSectionId, { title: string; subtitle: string }> = {
   overview: {
-    eyebrow: 'Operations Studio',
-    title: 'Dashboard Overview',
-    subtitle: 'Monitor official draw publishing, WhatsApp subscriber readiness, and webhook health.',
+    title: 'Home',
+    subtitle: 'Quick actions, customer counts, and system status.',
   },
   entry: {
-    eyebrow: 'Result Publishing',
-    title: 'Manual Result Entry',
-    subtitle: 'Manually publish lottery results when automated ingestion fails or needs correction.',
+    title: 'Add a Result',
+    subtitle: 'Publish a Kerala lottery draw and its winning numbers.',
   },
   history: {
-    eyebrow: 'Draw Archive',
-    title: 'Recent Draw Records',
-    subtitle: 'Review recently published draws, prize tier counts, and verification status.',
+    title: 'Past Results',
+    subtitle: 'Search and review draws already saved on the site.',
   },
   whatsapp: {
-    eyebrow: 'Messaging & Billing',
-    title: 'WhatsApp & Subscriptions',
-    subtitle: 'Manage subscriber eligibility, inspect timelines, and trigger safe template dispatches.',
+    title: 'WhatsApp Alerts',
+    subtitle: 'Manage paid customers, send alerts, and check message delivery.',
   },
   security: {
-    eyebrow: 'Account & Security',
-    title: 'Password & Preferences',
-    subtitle: 'Rotate the operator sign-in password and customize your admin panel appearance.',
+    title: 'Password & Theme',
+    subtitle: 'Update your admin login password or switch light and dark mode.',
   },
 };
 
@@ -463,12 +458,12 @@ export default function AdminPage({
                 <Menu className="w-4 h-4" />
               </button>
               <div className="min-w-0">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#0B3B32] dark:text-emerald-400">
-                  {activeMeta.eyebrow}
-                </span>
-                <h1 className="truncate text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                <h1 className="truncate text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {activeMeta.title}
                 </h1>
+                <p className="hidden sm:block truncate text-xs text-slate-500 dark:text-slate-400">
+                  {activeMeta.subtitle}
+                </p>
               </div>
             </div>
 
@@ -520,22 +515,22 @@ export default function AdminPage({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              {activeMeta.subtitle}
-            </p>
-            {isDevFallback && activeTab !== 'security' && activeTab !== 'overview' && (
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+          <p className="text-xs text-slate-500 sm:hidden dark:text-slate-400">
+            {activeMeta.subtitle}
+          </p>
+          {isDevFallback && activeTab !== 'security' && activeTab !== 'overview' && (
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => handleSelectSection('security')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
               >
-                <AlertTriangle className="w-3 h-3" />
-                <span>Default password active — update now</span>
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>Using default password — change it</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Messages */}
           {message && (
