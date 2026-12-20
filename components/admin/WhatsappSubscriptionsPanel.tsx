@@ -8,8 +8,11 @@ import {
   Search,
   Send,
   ShieldCheck,
+  UserPlus,
   Users,
 } from 'lucide-react';
+import { AddManualSubscriberModal } from '@/components/admin/AddManualSubscriberModal';
+import { SendOfficialResultModal } from '@/components/admin/SendOfficialResultModal';
 import { WhatsappSubscriberDetailModal } from '@/components/admin/WhatsappSubscriberDetailModal';
 import { WhatsappManualSendCenter } from '@/components/admin/WhatsappManualSendCenter';
 import type { SubscriberDirectoryRow } from '@/lib/whatsapp/admin-center';
@@ -165,6 +168,12 @@ export function WhatsappSubscriptionsPanel({
   // Modals / cross-tab links
   const [selectedMembershipId, setSelectedMembershipId] = useState<string | null>(null);
   const [sendTargetMembershipId, setSendTargetMembershipId] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [quickSendTarget, setQuickSendTarget] = useState<{
+    id: string;
+    maskedPhone: string;
+    label: string | null;
+  } | null>(null);
   const [showTechDetails, setShowTechDetails] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -401,6 +410,19 @@ export function WhatsappSubscriptionsPanel({
       {/* SUBTAB 1: Subscriber Directory */}
       {subTab === 'directory' && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#5F6B66] dark:text-slate-400">
+              Showing {subscribers.length} of {subscriberTotal} subscribers
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Add subscriber
+            </button>
+          </div>
           <div className="grid gap-3 rounded-2xl border border-[#E2E7E3] bg-white p-4 md:grid-cols-4 dark:border-slate-800 dark:bg-slate-900/90">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#68736E]" />
@@ -480,11 +502,29 @@ export function WhatsappSubscriptionsPanel({
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="font-bold text-[#17201D] dark:text-slate-100">{sub.planName} · {sub.status}</div>
-                          <div className="font-mono text-[11px] text-[#5F6B66] dark:text-slate-400">{sub.razorpaySubscriptionId}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#17201D] dark:text-slate-100">
+                            <span>{sub.planName} · {sub.status}</span>
+                            {sub.source === 'MANUAL' && (
+                              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+                                Manual
+                              </span>
+                            )}
+                          </div>
+                          {sub.razorpaySubscriptionId ? (
+                            <div className="font-mono text-[11px] text-[#5F6B66] dark:text-slate-400">{sub.razorpaySubscriptionId}</div>
+                          ) : (
+                            <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
+                              Manually managed{sub.createdByAdmin ? ` · by ${sub.createdByAdmin}` : ''}
+                            </div>
+                          )}
                           <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
                             Paid through: {formatShortDate(sub.currentPeriodEnd)}
                           </div>
+                          {sub.adminNote && (
+                            <div className="mt-0.5 max-w-xs truncate text-[11px] text-[#5F6B66] dark:text-slate-400" title={sub.adminNote}>
+                              Note: {sub.adminNote}
+                            </div>
+                          )}
                           {sub.nextBillingAt && (
                             <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
                               Next billing: {formatShortDate(sub.nextBillingAt)}
@@ -518,15 +558,33 @@ export function WhatsappSubscriptionsPanel({
                             <span className="text-[#75817B]">No messages yet</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 align-top text-right space-y-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedMembershipId(sub.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#D8E0DB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17201D] hover:bg-[#F7F8F6] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-                          >
-                            <Eye className="h-3 w-3" />
-                            Inspect
-                          </button>
+                        <td className="px-4 py-3 align-top text-right">
+                          <div className="inline-flex flex-col items-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedMembershipId(sub.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#D8E0DB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17201D] hover:bg-[#F7F8F6] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            >
+                              <Eye className="h-3 w-3" />
+                              Inspect
+                            </button>
+                            {sub.eligible && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setQuickSendTarget({
+                                    id: sub.id,
+                                    maskedPhone: sub.maskedPhone,
+                                    label: sub.customerName || sub.planName,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                              >
+                                <Send className="h-3 w-3" />
+                                Send official result
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -768,6 +826,31 @@ export function WhatsappSubscriptionsPanel({
             setSubTab('send');
           }}
           onMutated={refreshAll}
+        />
+      )}
+
+      {showAddModal && (
+        <AddManualSubscriberModal
+          onClose={() => setShowAddModal(false)}
+          onUnauthorized={onUnauthorized}
+          onCreated={(maskedPhone) => {
+            setFeedback({
+              type: 'success',
+              text: `Manually added subscriber ${maskedPhone}. Phone number is stored encrypted and masked.`,
+            });
+            refreshAll();
+          }}
+        />
+      )}
+
+      {quickSendTarget && (
+        <SendOfficialResultModal
+          membershipId={quickSendTarget.id}
+          maskedPhone={quickSendTarget.maskedPhone}
+          subscriberLabel={quickSendTarget.label}
+          onClose={() => setQuickSendTarget(null)}
+          onUnauthorized={onUnauthorized}
+          onSent={refreshAll}
         />
       )}
     </div>

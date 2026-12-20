@@ -239,7 +239,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
       });
       target = paymentRow?.membership ?? null;
 
-      if (!target) {
+      if (!target || !target.razorpaySubscriptionId) {
         target = await prisma.razorpayMembership.findFirst({
           where: { latestPaymentId: paymentId },
           select: { id: true, planCode: true, razorpaySubscriptionId: true, currentPeriodEnd: true },
@@ -247,7 +247,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
       }
     }
 
-    if (!target) {
+    if (!target || !target.razorpaySubscriptionId) {
       console.warn('[Razorpay webhook] Ignored event for unknown subscription/payment.', {
         eventId,
         eventType,
@@ -351,7 +351,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
       }
 
       const recordPayment = async (status: string, extra: { refundStatus?: string; disputeStatus?: string; refundedAt?: Date; disputedAt?: Date; paidAt?: Date } = {}) => {
-        if (!paymentId) return;
+        if (!paymentId || !membership.razorpaySubscriptionId) return;
         await tx.razorpayMembershipPayment.upsert({
           where: { razorpayPaymentId: paymentId },
           update: {

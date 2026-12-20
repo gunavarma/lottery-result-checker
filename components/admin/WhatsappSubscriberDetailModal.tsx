@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SendOfficialResultModal } from '@/components/admin/SendOfficialResultModal';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,8 +21,11 @@ type SubscriberDetailResponse = {
     canRevealPhone: boolean;
     customerName: string | null;
     customerEmail: string | null;
+    source?: 'RAZORPAY' | 'MANUAL';
     razorpayCustomerId: string | null;
-    razorpaySubscriptionId: string;
+    razorpaySubscriptionId: string | null;
+    adminNote?: string | null;
+    createdByAdmin?: string | null;
     planCode: string;
     planName: string;
     status: string;
@@ -123,6 +127,7 @@ export function WhatsappSubscriberDetailModal({
   const [confirmReveal, setConfirmReveal] = useState(false);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [showSendModal, setShowSendModal] = useState(false);
 
   // Exceptional resend modal state
   const [resendTargetId, setResendTargetId] = useState<string | null>(null);
@@ -361,14 +366,17 @@ export function WhatsappSubscriberDetailModal({
 
                     <button
                       type="button"
-                      onClick={() => {
-                        onSelectForManualSend(detail.subscriber.id);
-                        onClose();
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#16845B]"
+                      disabled={!detail.subscriber.eligible}
+                      onClick={() => setShowSendModal(true)}
+                      title={
+                        detail.subscriber.eligible
+                          ? 'Send an official published draw to this subscriber'
+                          : detail.subscriber.eligibilitySummary
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#16845B] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       <Send className="h-3.5 w-3.5" />
-                      Send official draw
+                      Send official result
                     </button>
                   </div>
                 </div>
@@ -387,10 +395,28 @@ export function WhatsappSubscriberDetailModal({
                     </dd>
                   </div>
                   <div className="rounded-xl bg-white p-3 border border-[#E2E7E3] dark:bg-slate-900 dark:border-slate-800">
-                    <dt className="text-[#5F6B66] dark:text-slate-400">Razorpay subscription</dt>
+                    <dt className="text-[#5F6B66] dark:text-slate-400">
+                      {detail.subscriber.source === 'MANUAL' ? 'Subscription type' : 'Razorpay subscription'}
+                    </dt>
                     <dd className="mt-0.5 font-mono font-bold text-[#17201D] dark:text-slate-100">
-                      {detail.subscriber.razorpaySubscriptionId}
+                      {detail.subscriber.source === 'MANUAL' ? (
+                        <span className="inline-flex items-center gap-1.5 font-sans">
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+                            Manual
+                          </span>
+                          <span className="text-xs font-normal text-[#5F6B66] dark:text-slate-400">
+                            {detail.subscriber.createdByAdmin ? `Added by ${detail.subscriber.createdByAdmin}` : 'No Razorpay ID'}
+                          </span>
+                        </span>
+                      ) : (
+                        detail.subscriber.razorpaySubscriptionId || 'Unavailable'
+                      )}
                     </dd>
+                    {detail.subscriber.adminNote && (
+                      <p className="mt-1 text-[11px] font-sans text-[#5F6B66] dark:text-slate-400">
+                        Note: {detail.subscriber.adminNote}
+                      </p>
+                    )}
                   </div>
                   <div className="rounded-xl bg-white p-3 border border-[#E2E7E3] dark:bg-slate-900 dark:border-slate-800">
                     <dt className="text-[#5F6B66] dark:text-slate-400">Plan & Status</dt>
@@ -597,6 +623,20 @@ export function WhatsappSubscriberDetailModal({
           )}
         </div>
       </div>
+
+      {showSendModal && detail && (
+        <SendOfficialResultModal
+          membershipId={detail.subscriber.id}
+          maskedPhone={detail.subscriber.maskedPhone}
+          subscriberLabel={detail.subscriber.customerName || detail.subscriber.planName}
+          onClose={() => setShowSendModal(false)}
+          onUnauthorized={onUnauthorized}
+          onSent={() => {
+            void loadDetail();
+            onMutated();
+          }}
+        />
+      )}
     </div>
   );
 }

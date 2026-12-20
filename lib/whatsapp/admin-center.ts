@@ -1,13 +1,14 @@
 import { prisma } from '@/lib/prisma';
 import { getServerEnv } from '@/lib/server-env';
 import { RAZORPAY_MEMBERSHIP_PLANS, type RazorpayMembershipPlanCode } from '@/lib/razorpay-plans';
-import { decryptWhatsAppPhone, hashWhatsAppPhone, normalizeWhatsAppPhone } from '@/lib/whatsapp/phone-privacy';
+import { decryptWhatsAppPhone, encryptWhatsAppPhone, hashWhatsAppPhone, normalizeWhatsAppPhone } from '@/lib/whatsapp/phone-privacy';
 import {
   evaluateMembershipEligibility,
   explainEligibilityReason,
   explainSkippedDeliveryReason,
   formatDeliveryStatusLabel,
   maskWhatsAppPhone,
+  recordWhatsappConsentEvent,
 } from '@/lib/whatsapp/membership';
 import {
   buildTemplatePreviewForDraw,
@@ -32,7 +33,10 @@ export type SubscriberDirectoryRow = {
   canRevealPhone: boolean;
   customerName: string | null;
   customerEmail: string | null;
-  razorpaySubscriptionId: string;
+  source: 'RAZORPAY' | 'MANUAL';
+  razorpaySubscriptionId: string | null;
+  adminNote: string | null;
+  createdByAdmin: string | null;
   planCode: string;
   planName: string;
   status: string;
@@ -181,7 +185,10 @@ export async function querySubscriberDirectory(filters: SubscriberDirectoryFilte
       phoneEncrypted: true,
       customerName: true,
       customerEmail: true,
+      source: true,
       razorpaySubscriptionId: true,
+      adminNote: true,
+      createdByAdmin: true,
       planCode: true,
       status: true,
       currentPeriodStart: true,
@@ -255,7 +262,8 @@ export async function querySubscriberDirectory(filters: SubscriberDirectoryFilte
     }
 
     if (q) {
-      const subIdMatch = membership.razorpaySubscriptionId.toLowerCase().includes(qLower);
+      const subIdMatch = Boolean(membership.razorpaySubscriptionId?.toLowerCase().includes(qLower));
+      const manualMatch = membership.source === 'MANUAL' && 'manual'.includes(qLower);
       const nameMatch = Boolean(membership.customerName?.toLowerCase().includes(qLower));
       const emailMatch = Boolean(membership.customerEmail?.toLowerCase().includes(qLower));
       const exactPhoneMatch = Boolean(exactQueryPhoneHash && membership.phoneHash === exactQueryPhoneHash);
@@ -264,7 +272,7 @@ export async function querySubscriberDirectory(filters: SubscriberDirectoryFilte
         decryptedPhone &&
         decryptedPhone.replace(/\D/g, '').includes(qDigits),
       );
-      if (!subIdMatch && !nameMatch && !emailMatch && !exactPhoneMatch && !partialPhoneMatch) {
+      if (!subIdMatch && !manualMatch && !nameMatch && !emailMatch && !exactPhoneMatch && !partialPhoneMatch) {
         continue;
       }
     }
@@ -282,9 +290,12 @@ export async function querySubscriberDirectory(filters: SubscriberDirectoryFilte
       canRevealPhone: Boolean(dataKey && membership.phoneEncrypted),
       customerName: membership.customerName || null,
       customerEmail: membership.customerEmail || null,
-      razorpaySubscriptionId: membership.razorpaySubscriptionId,
+      source: membership.source === 'MANUAL' ? 'MANUAL' : 'RAZORPAY',
+      razorpaySubscriptionId: membership.razorpaySubscriptionId || null,
+      adminNote: membership.adminNote || null,
+      createdByAdmin: membership.createdByAdmin || null,
       planCode: membership.planCode,
-      planName: planMeta?.name || membership.planCode,
+      planName: membership.source === 'MANUAL' ? 'Manual' : (planMeta?.name || membership.planCode),
       status: membership.status,
       currentPeriodStart: membership.currentPeriodStart ? membership.currentPeriodStart.toISOString() : null,
       currentPeriodEnd: membership.currentPeriodEnd ? membership.currentPeriodEnd.toISOString() : null,
@@ -350,7 +361,10 @@ export async function getSubscriberDetail(membershipId: string) {
       watchlistUserId: true,
       planCode: true,
       planId: true,
+      source: true,
       razorpaySubscriptionId: true,
+      adminNote: true,
+      createdByAdmin: true,
       status: true,
       latestPaymentId: true,
       lastPaymentStatus: true,
@@ -397,21 +411,23 @@ export async function getSubscriberDetail(membershipId: string) {
         createdAt: true,
       },
     }),
-    prisma.razorpayWebhookEvent.findMany({
-      where: { subscriptionId: membership.razorpaySubscriptionId },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-      select: {
-        id: true,
-        eventId: true,
-        eventType: true,
-        paymentId: true,
-        eventCreatedAt: true,
-        outcome: true,
-        note: true,
-        createdAt: true,
-      },
-    }),
+    membership.razorpaySubscriptionId
+      ? prisma.razorpayWebhookEvent.findMany({
+          where: { subscriptionId: membership.razorpaySubscriptionId },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+          select: {
+            id: true,
+            eventId: true,
+            eventType: true,
+            paymentId: true,
+            eventCreatedAt: true,
+            outcome: true,
+            note: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
     prisma.whatsappConsentEvent.findMany({
       where: { phoneHash: membership.phoneHash },
       orderBy: { occurredAt: 'desc' },
@@ -494,13 +510,16 @@ export async function getSubscriberDetail(membershipId: string) {
     timestamp: string;
   };
 
+  const isManual = membership.source === 'MANUAL';
   const timeline: TimelineItem[] = [
     {
       id: `created_${membership.id}`,
       category: 'SUBSCRIPTION',
-      title: 'Subscription checkout created',
-      detail: `Plan ${planMeta?.name || membership.planCode} (${membership.razorpaySubscriptionId})`,
-      status: 'CREATED',
+      title: isManual ? 'Manually added by admin' : 'Subscription checkout created',
+      detail: isManual
+        ? `Manual subscription${membership.createdByAdmin ? ` · Added by ${membership.createdByAdmin}` : ''}${membership.adminNote ? ` · Note: ${membership.adminNote}` : ''}`
+        : `Plan ${planMeta?.name || membership.planCode} (${membership.razorpaySubscriptionId || 'No Razorpay ID'})`,
+      status: isManual ? 'MANUAL' : 'CREATED',
       timestamp: membership.createdAt.toISOString(),
     },
   ];
@@ -643,9 +662,12 @@ export async function getSubscriberDetail(membershipId: string) {
       customerName: membership.customerName || null,
       customerEmail: membership.customerEmail || null,
       razorpayCustomerId: membership.razorpayCustomerId || null,
-      razorpaySubscriptionId: membership.razorpaySubscriptionId,
+      source: isManual ? 'MANUAL' : 'RAZORPAY',
+      razorpaySubscriptionId: membership.razorpaySubscriptionId || null,
+      adminNote: membership.adminNote || null,
+      createdByAdmin: membership.createdByAdmin || null,
       planCode: membership.planCode,
-      planName: planMeta?.name || membership.planCode,
+      planName: isManual ? 'Manual' : (planMeta?.name || membership.planCode),
       status: membership.status,
       latestPaymentId: membership.latestPaymentId,
       lastPaymentStatus: membership.lastPaymentStatus,
@@ -993,6 +1015,30 @@ export async function executeManualSendSingle(input: {
   }
 
   const dispatchResult = await deliverDeliveryIdsNow([targetDeliveryId], dataKey);
+  const updatedDelivery = await prisma.whatsappResultDelivery.findUnique({
+    where: { id: targetDeliveryId },
+    select: {
+      status: true,
+      providerStatus: true,
+      providerMessageId: true,
+      errorCode: true,
+      errorMessage: true,
+    },
+  }).catch(() => null);
+
+  const deliveryOutcome = (() => {
+    if (updatedDelivery?.providerStatus === 'READ') return 'READ';
+    if (updatedDelivery?.providerStatus === 'DELIVERED') return 'DELIVERED';
+    if (updatedDelivery?.providerMessageId || updatedDelivery?.providerStatus === 'ACCEPTED') return 'ACCEPTED';
+    if (updatedDelivery?.status === 'SENT') return 'ACCEPTED';
+    if (updatedDelivery?.status === 'FAILED') return 'FAILED';
+    if (updatedDelivery?.status === 'SKIPPED') return 'SKIPPED';
+    if (dispatchResult.sent > 0) return 'ACCEPTED';
+    if (dispatchResult.failed > 0) return 'FAILED';
+    if (dispatchResult.skipped > 0) return 'SKIPPED';
+    return 'QUEUED';
+  })();
+
   await recordAdminAudit({
     actionType: 'MANUAL_SEND_SINGLE',
     initiatedBy: input.initiatedBy,
@@ -1012,6 +1058,9 @@ export async function executeManualSendSingle(input: {
   return {
     ok: true as const,
     deliveryId: targetDeliveryId,
+    deliveryStatus: deliveryOutcome,
+    providerMessageId: updatedDelivery?.providerMessageId || null,
+    errorMessage: updatedDelivery?.errorMessage || null,
     dispatchResult,
   };
 }
@@ -1411,4 +1460,184 @@ export async function recordAdminAudit(input: {
   } catch {
     // Best-effort audit persistence when running isolated unit tests without audit table mock.
   }
+}
+
+export async function createManualSubscriber(input: {
+  phone: string;
+  name?: string | null;
+  email?: string | null;
+  startDate: string;
+  paidThroughDate: string;
+  adminNote?: string | null;
+  explicitConsent: boolean;
+  initiatedBy: string;
+}) {
+  const now = new Date();
+  const dataKey = getServerEnv('WHATSAPP_DATA_ENCRYPTION_KEY');
+  if (!dataKey) {
+    return {
+      ok: false as const,
+      status: 503,
+      error: 'Phone encryption key (WHATSAPP_DATA_ENCRYPTION_KEY) is not configured.',
+    };
+  }
+
+  if (!input.explicitConsent) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: 'You must confirm the customer explicitly agreed to receive WhatsApp result messages.',
+    };
+  }
+
+  const normalizedPhone = normalizeWhatsAppPhone(input.phone);
+  if (!normalizedPhone) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: 'Enter a valid international WhatsApp number including country code (e.g. +919876543210).',
+    };
+  }
+
+  const startDate = new Date(input.startDate);
+  const paidThroughDate = new Date(input.paidThroughDate);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(paidThroughDate.getTime())) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: 'Enter valid subscription start and paid-through dates.',
+    };
+  }
+  if (paidThroughDate <= startDate) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: 'Paid-through date must be after the subscription start date.',
+    };
+  }
+
+  const phoneHash = await hashWhatsAppPhone(normalizedPhone, dataKey);
+  const existingActive = await prisma.razorpayMembership.findFirst({
+    where: {
+      phoneHash,
+      status: 'ACTIVE',
+      accessRevokedReason: null,
+      currentPeriodEnd: { gt: now },
+    },
+    select: {
+      id: true,
+      source: true,
+      razorpaySubscriptionId: true,
+      currentPeriodEnd: true,
+    },
+  });
+  if (existingActive) {
+    const existingLabel = existingActive.source === 'MANUAL' ? 'manual' : 'Razorpay';
+    return {
+      ok: false as const,
+      status: 409,
+      error: `An active ${existingLabel} subscription already exists for this WhatsApp number.`,
+      existingMembershipId: existingActive.id,
+    };
+  }
+
+  const phoneEncrypted = await encryptWhatsAppPhone(normalizedPhone, dataKey);
+  const cleanName = input.name?.trim() || null;
+  const cleanEmail = input.email?.trim() || null;
+  const cleanNote = input.adminNote?.trim() || null;
+
+  const created = await prisma.razorpayMembership.create({
+    data: {
+      phoneHash,
+      phoneEncrypted,
+      customerName: cleanName,
+      customerEmail: cleanEmail,
+      source: 'MANUAL',
+      razorpaySubscriptionId: null,
+      adminNote: cleanNote,
+      createdByAdmin: input.initiatedBy,
+      planCode: 'manual',
+      planId: 'manual',
+      status: 'ACTIVE',
+      currentPeriodStart: startDate,
+      currentPeriodEnd: paidThroughDate,
+      nextBillingAt: null,
+      whatsappOptedIn: true,
+      consentedAt: now,
+      whatsappOptedOutAt: null,
+      accessRevokedReason: null,
+    },
+    select: {
+      id: true,
+      source: true,
+      planCode: true,
+      status: true,
+      customerName: true,
+      customerEmail: true,
+      adminNote: true,
+      createdByAdmin: true,
+      currentPeriodStart: true,
+      currentPeriodEnd: true,
+      consentedAt: true,
+      createdAt: true,
+    },
+  });
+
+  await prisma.whatsappSubscription.upsert({
+    where: { phoneHash },
+    update: {
+      phoneEncrypted,
+      status: 'ACTIVE',
+      consentSource: 'ADMIN_MANUAL',
+      consentedAt: now,
+      optedOutAt: null,
+    },
+    create: {
+      phoneHash,
+      phoneEncrypted,
+      status: 'ACTIVE',
+      consentSource: 'ADMIN_MANUAL',
+      consentedAt: now,
+      optedOutAt: null,
+    },
+  });
+
+  await recordWhatsappConsentEvent({
+    phoneHash,
+    membershipId: created.id,
+    action: 'OPT_IN',
+    source: 'ADMIN_MANUAL',
+    occurredAt: now,
+  });
+
+  await recordAdminAudit({
+    actionType: 'MANUAL_SUBSCRIBER_CREATE',
+    initiatedBy: input.initiatedBy,
+    membershipId: created.id,
+    targetScope: 'SINGLE_SUBSCRIBER',
+    eligibleCount: 1,
+    outcome: 'COMPLETED',
+    reason: cleanNote || 'Manually added WhatsApp subscriber',
+  });
+
+  return {
+    ok: true as const,
+    subscriber: {
+      id: created.id,
+      maskedPhone: maskWhatsAppPhone(normalizedPhone),
+      source: 'MANUAL' as const,
+      razorpaySubscriptionId: null,
+      planCode: created.planCode,
+      planName: 'Manual',
+      status: created.status,
+      customerName: created.customerName,
+      customerEmail: created.customerEmail,
+      adminNote: created.adminNote,
+      createdByAdmin: created.createdByAdmin,
+      currentPeriodStart: created.currentPeriodStart ? created.currentPeriodStart.toISOString() : null,
+      currentPeriodEnd: created.currentPeriodEnd ? created.currentPeriodEnd.toISOString() : null,
+      consentedAt: created.consentedAt ? created.consentedAt.toISOString() : null,
+      createdAt: created.createdAt.toISOString(),
+    },
+  };
 }

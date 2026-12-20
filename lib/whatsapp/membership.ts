@@ -6,7 +6,8 @@ export type ConsentEventSource =
   | 'CHECKOUT'
   | 'WEBSITE_SETTINGS'
   | 'WHATSAPP_KEYWORD'
-  | 'CUSTOMER_SESSION';
+  | 'CUSTOMER_SESSION'
+  | 'ADMIN_MANUAL';
 
 /**
  * Masks an E.164 WhatsApp number for browser display, keeping at most the

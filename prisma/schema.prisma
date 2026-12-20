@@ -325,7 +325,10 @@ model RazorpayMembership {
   watchlistUserId        String?
   planCode               String
   planId                 String
-  razorpaySubscriptionId String    @unique
+  source                 String    @default("RAZORPAY") // RAZORPAY, MANUAL
+  razorpaySubscriptionId String?   @unique
+  adminNote              String?
+  createdByAdmin         String?
   status                 String    @default("CREATED") // CREATED, AUTHENTICATED, ACTIVE, PENDING, HALTED, PAUSED, CANCELLED, COMPLETED, EXPIRED, REFUNDED, DISPUTED
   latestPaymentId        String?
   lastPaymentStatus      String?

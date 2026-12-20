@@ -64,12 +64,14 @@ export const POST: APIRoute = async ({ request }) => {
       return Response.json({ error: 'A live test subscription already exists for this number. Cancel it in Razorpay before starting another.' }, { status: 409 });
     }
     if (existing?.status === 'CREATED') {
-      await razorpayApiRequest(
-        `subscriptions/${encodeURIComponent(existing.razorpaySubscriptionId)}/cancel`,
-        'POST',
-        undefined,
-        credentials
-      );
+      if (existing.razorpaySubscriptionId) {
+        await razorpayApiRequest(
+          `subscriptions/${encodeURIComponent(existing.razorpaySubscriptionId)}/cancel`,
+          'POST',
+          undefined,
+          credentials
+        );
+      }
       await prisma.razorpayMembership.update({ where: { id: existing.id }, data: { status: 'CANCELLED' } });
     }
 

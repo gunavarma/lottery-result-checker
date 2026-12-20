@@ -89,7 +89,9 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     for (const abandoned of existingList.filter((item) => item.status === 'CREATED')) {
-      await razorpayApiRequest(`subscriptions/${encodeURIComponent(abandoned.razorpaySubscriptionId)}/cancel`, 'POST').catch(() => undefined);
+      if (abandoned.razorpaySubscriptionId) {
+        await razorpayApiRequest(`subscriptions/${encodeURIComponent(abandoned.razorpaySubscriptionId)}/cancel`, 'POST').catch(() => undefined);
+      }
       await prisma.razorpayMembership.update({
         where: { id: abandoned.id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), accessRevokedReason: 'SUPERSEDED_CHECKOUT' },

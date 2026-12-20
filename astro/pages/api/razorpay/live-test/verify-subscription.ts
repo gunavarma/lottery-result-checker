@@ -40,9 +40,10 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const membership = await prisma.razorpayMembership.findUnique({ where: { razorpaySubscriptionId: subscriptionId } });
-  if (!membership || membership.planCode !== 'live_test') {
+  if (!membership || !membership.razorpaySubscriptionId || membership.planCode !== 'live_test') {
     return Response.json({ success: false, error: 'Live test subscription was not found.' }, { status: 404 });
   }
+  const verifiedSubscriptionId = membership.razorpaySubscriptionId;
   if (!verifySubscriptionSignatureWithCredentials(
     { payment_id: paymentId, subscription_id: subscriptionId, signature },
     getRazorpayLiveCredentials()
@@ -67,7 +68,7 @@ export const POST: APIRoute = async ({ request }) => {
       create: {
         membershipId: membership.id,
         razorpayPaymentId: paymentId,
-        razorpaySubscriptionId: membership.razorpaySubscriptionId,
+        razorpaySubscriptionId: verifiedSubscriptionId,
         status: 'AUTHORIZED',
       },
     });
