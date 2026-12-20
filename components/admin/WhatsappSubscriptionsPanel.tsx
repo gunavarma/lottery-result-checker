@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  Calendar,
   CheckCircle2,
   Eye,
+  Mail,
+  MessageSquare,
   RefreshCw,
   RotateCcw,
   Search,
@@ -10,6 +13,7 @@ import {
   ShieldCheck,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { AddManualSubscriberModal } from '@/components/admin/AddManualSubscriberModal';
 import { SendOfficialResultModal } from '@/components/admin/SendOfficialResultModal';
@@ -396,205 +400,483 @@ export function WhatsappSubscriptionsPanel({
       {feedback && (
         <div
           role="status"
-          className={`flex items-center gap-2 rounded-xl border p-3 text-xs font-semibold ${
+          className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-semibold ${
             feedback.type === 'success'
-              ? 'border-[#16845B]/30 bg-[#16845B]/10 text-[#16845B]'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-[#16845B]/30 bg-[#16845B]/10 text-[#16845B] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+              : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200'
           }`}
         >
-          {feedback.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-          <span>{feedback.text}</span>
+          <div className="flex items-center gap-2">
+            {feedback.type === 'success' ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+            <span>{feedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="rounded-lg p-1 hover:bg-black/5 dark:hover:bg-white/10"
+            aria-label="Dismiss message"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
       {/* SUBTAB 1: Subscriber Directory */}
-      {subTab === 'directory' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#5F6B66] dark:text-slate-400">
-              Showing {subscribers.length} of {subscriberTotal} subscribers
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Add subscriber
-            </button>
-          </div>
-          <div className="grid gap-3 rounded-2xl border border-[#E2E7E3] bg-white p-4 md:grid-cols-4 dark:border-slate-800 dark:bg-slate-900/90">
-            <label className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#68736E]" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, phone, email, or payment ID"
-                className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] py-2 pl-9 pr-3 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500"
-              />
-            </label>
+      {subTab === 'directory' && (() => {
+        const eligibleOnPage = subscribers.filter((s) => s.eligible).length;
+        const manualOnPage = subscribers.filter((s) => s.source === 'MANUAL').length;
+        const ineligibleOnPage = subscribers.filter((s) => !s.eligible).length;
+        const hasActiveFilters =
+          Boolean(searchQuery.trim()) ||
+          subStatusFilter !== 'ALL' ||
+          eligibilityFilter !== 'ALL' ||
+          messageStatusFilter !== 'ALL';
 
-            <select
-              aria-label="Filter by subscription status"
-              value={subStatusFilter}
-              onChange={(e) => setSubStatusFilter(e.target.value)}
-              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100"
-            >
-              <option value="ALL">All subscription statuses</option>
-              {['ACTIVE', 'AUTHENTICATED', 'CREATED', 'PENDING', 'HALTED', 'PAUSED', 'CANCELLED', 'COMPLETED', 'EXPIRED', 'REFUNDED', 'DISPUTED'].map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
+        const clearFilters = () => {
+          setSearchQuery('');
+          setSubStatusFilter('ALL');
+          setEligibilityFilter('ALL');
+          setMessageStatusFilter('ALL');
+        };
 
-            <select
-              aria-label="Filter by eligibility"
-              value={eligibilityFilter}
-              onChange={(e) => setEligibilityFilter(e.target.value)}
-              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100"
-            >
-              <option value="ALL">All eligibility states</option>
-              <option value="ELIGIBLE">Eligible only</option>
-              <option value="INELIGIBLE">Ineligible only</option>
-            </select>
+        const getInitials = (sub: SubscriberDirectoryRow) => {
+          if (sub.customerName?.trim()) {
+            return sub.customerName
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((p) => p[0]?.toUpperCase() || '')
+              .join('');
+          }
+          return sub.source === 'MANUAL' ? 'M' : 'KD';
+        };
 
-            <select
-              aria-label="Filter by latest message status"
-              value={messageStatusFilter}
-              onChange={(e) => setMessageStatusFilter(e.target.value)}
-              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100"
-            >
-              <option value="ALL">All message statuses</option>
-              {['SENT', 'DELIVERED', 'READ', 'FAILED', 'QUEUED', 'SKIPPED', 'NONE'].map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
+        const getSubStatusPill = (status: string) => {
+          if (status === 'ACTIVE') {
+            return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300';
+          }
+          if (status === 'PENDING' || status === 'PAUSED' || status === 'AUTHENTICATED' || status === 'CREATED') {
+            return 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300';
+          }
+          return 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300';
+        };
 
-          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
-            {dirLoading ? (
-              <div className="p-8 text-center text-xs text-[#68736E] dark:text-slate-400">Loading subscriber directory…</div>
-            ) : subscribers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#68736E] dark:text-slate-400">No subscribers match your search and filters.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
-                    <tr>
-                      <th className="px-4 py-3 font-bold">Subscriber</th>
-                      <th className="px-4 py-3 font-bold">Subscription & Billing</th>
-                      <th className="px-4 py-3 font-bold">Consent & Eligibility</th>
-                      <th className="px-4 py-3 font-bold">Period Usage</th>
-                      <th className="px-4 py-3 font-bold">Latest Official Draw</th>
-                      <th className="px-4 py-3 font-bold text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E7E3]">
-                    {subscribers.map((sub) => (
-                      <tr key={sub.id} className="hover:bg-[#FAFAF8] dark:hover:bg-slate-800/60">
-                        <td className="px-4 py-3 align-top">
-                          <div className="font-mono font-bold text-[#17201D] dark:text-slate-100">{sub.maskedPhone}</div>
-                          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
-                            Name: {sub.customerName || <span className="text-[#75817B]">Not provided</span>}
-                          </div>
-                          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
-                            Email: {sub.customerEmail || <span className="text-[#75817B]">Not provided</span>}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#17201D] dark:text-slate-100">
-                            <span>{sub.planName} · {sub.status}</span>
-                            {sub.source === 'MANUAL' && (
-                              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
-                                Manual
-                              </span>
-                            )}
-                          </div>
-                          {sub.razorpaySubscriptionId ? (
-                            <div className="font-mono text-[11px] text-[#5F6B66] dark:text-slate-400">{sub.razorpaySubscriptionId}</div>
-                          ) : (
-                            <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
-                              Manually managed{sub.createdByAdmin ? ` · by ${sub.createdByAdmin}` : ''}
-                            </div>
-                          )}
-                          <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
-                            Paid through: {formatShortDate(sub.currentPeriodEnd)}
-                          </div>
-                          {sub.adminNote && (
-                            <div className="mt-0.5 max-w-xs truncate text-[11px] text-[#5F6B66] dark:text-slate-400" title={sub.adminNote}>
-                              Note: {sub.adminNote}
-                            </div>
-                          )}
-                          {sub.nextBillingAt && (
-                            <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
-                              Next billing: {formatShortDate(sub.nextBillingAt)}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="font-semibold text-[#17201D] dark:text-slate-100">{sub.consentStatusLabel}</div>
-                          <span
-                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              sub.eligible ? 'bg-[#16845B]/10 text-[#16845B] dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
-                            }`}
+        return (
+          <div className="space-y-5">
+            {/* Compact Summary Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-2xl border border-[#E2E7E3] bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">
+                  Total Customers
+                </span>
+                <p className="mt-1 text-2xl font-extrabold text-[#17201D] font-tabular dark:text-white">
+                  {dirLoading && subscribers.length === 0 ? '—' : subscriberTotal}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E7E3] bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">
+                  Ready for Alerts
+                </span>
+                <p className="mt-1 text-2xl font-extrabold text-emerald-700 font-tabular dark:text-emerald-400">
+                  {dirLoading && subscribers.length === 0 ? '—' : eligibleOnPage}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E7E3] bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">
+                  Manual Entries
+                </span>
+                <p className="mt-1 text-2xl font-extrabold text-indigo-700 font-tabular dark:text-indigo-400">
+                  {dirLoading && subscribers.length === 0 ? '—' : manualOnPage}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E7E3] bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">
+                  Needs Attention
+                </span>
+                <p className="mt-1 text-2xl font-extrabold text-amber-700 font-tabular dark:text-amber-400">
+                  {dirLoading && subscribers.length === 0 ? '—' : ineligibleOnPage}
+                </p>
+              </div>
+            </div>
+
+            {/* Search, Filters & Add Subscriber Toolbar */}
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <label className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#68736E] dark:text-slate-400" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by name, phone number, email, or Razorpay ID…"
+                    className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] py-2.5 pl-10 pr-4 text-xs font-medium text-[#17201D] placeholder:text-[#68736E] focus:border-[#0B3B32] focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32]/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-950"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0B3B32] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Add subscriber
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  aria-label="Filter by subscription status"
+                  value={subStatusFilter}
+                  onChange={(e) => setSubStatusFilter(e.target.value)}
+                  className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs font-semibold text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                  <option value="ALL">Status: All</option>
+                  {['ACTIVE', 'AUTHENTICATED', 'CREATED', 'PENDING', 'HALTED', 'PAUSED', 'CANCELLED', 'COMPLETED', 'EXPIRED', 'REFUNDED', 'DISPUTED'].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Filter by eligibility"
+                  value={eligibilityFilter}
+                  onChange={(e) => setEligibilityFilter(e.target.value)}
+                  className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs font-semibold text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                  <option value="ALL">Alerts: All</option>
+                  <option value="ELIGIBLE">Ready to receive</option>
+                  <option value="INELIGIBLE">Not eligible</option>
+                </select>
+
+                <select
+                  aria-label="Filter by latest message status"
+                  value={messageStatusFilter}
+                  onChange={(e) => setMessageStatusFilter(e.target.value)}
+                  className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs font-semibold text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                  <option value="ALL">Last message: All</option>
+                  {['SENT', 'DELIVERED', 'READ', 'FAILED', 'QUEUED', 'SKIPPED', 'NONE'].map((s) => (
+                    <option key={s} value={s}>{s === 'NONE' ? 'No messages yet' : s}</option>
+                  ))}
+                </select>
+
+                <span className="ml-auto text-xs text-[#5F6B66] dark:text-slate-400">
+                  Showing <strong className="text-[#17201D] dark:text-white">{subscribers.length}</strong> of {subscriberTotal}
+                </span>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#0B3B32] hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Directory Surface */}
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              {dirLoading ? (
+                <div className="divide-y divide-[#E2E7E3] dark:divide-slate-800">
+                  {[0, 1, 2].map((idx) => (
+                    <div key={idx} className="flex items-center gap-4 p-5 animate-pulse">
+                      <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-800" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3.5 w-40 rounded bg-slate-200 dark:bg-slate-800" />
+                        <div className="h-3 w-64 rounded bg-slate-100 dark:bg-slate-800/60" />
+                      </div>
+                      <div className="h-8 w-24 rounded-xl bg-slate-200 dark:bg-slate-800" />
+                    </div>
+                  ))}
+                </div>
+              ) : subscribers.length === 0 ? (
+                <div className="px-6 py-14 text-center space-y-3">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F4F7F5] text-[#0B3B32] dark:bg-slate-800 dark:text-emerald-400">
+                    <Users className="h-6 w-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-extrabold text-[#17201D] dark:text-white">
+                      {hasActiveFilters ? 'No matching customers found' : 'No customers yet'}
+                    </h3>
+                    <p className="mx-auto max-w-sm text-xs text-[#5F6B66] dark:text-slate-400">
+                      {hasActiveFilters
+                        ? 'Try adjusting your search or clearing the active filters.'
+                        : 'Customers who subscribe via Razorpay or are added manually will appear here.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="rounded-xl border border-[#D8E0DB] bg-white px-4 py-2 text-xs font-bold text-[#17201D] hover:bg-[#F7F7F4] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        Clear filters
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowAddModal(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-4 py-2 text-xs font-bold text-white hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                      Add subscriber
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#E2E7E3] bg-[#F7F9F8] text-[11px] font-bold uppercase tracking-wider text-[#5F6B66] dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+                        <tr>
+                          <th className="px-5 py-3.5">Customer</th>
+                          <th className="px-5 py-3.5">Subscription</th>
+                          <th className="px-5 py-3.5">WhatsApp Alerts</th>
+                          <th className="px-5 py-3.5">Activity</th>
+                          <th className="px-5 py-3.5 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EEF2EF] dark:divide-slate-800">
+                        {subscribers.map((sub) => (
+                          <tr
+                            key={sub.id}
+                            className="transition-colors hover:bg-[#F9FBFA] dark:hover:bg-slate-800/40"
                           >
-                            {sub.eligible ? 'Eligible' : 'Ineligible'}
+                            {/* Customer */}
+                            <td className="px-5 py-4 align-middle">
+                              <div className="flex items-center gap-3">
+                                <span
+                                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                                    sub.source === 'MANUAL'
+                                      ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
+                                      : 'bg-emerald-100 text-[#0B3B32] dark:bg-emerald-950/70 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {getInitials(sub)}
+                                </span>
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="truncate text-sm font-bold text-[#17201D] dark:text-white">
+                                    {sub.customerName || sub.maskedPhone}
+                                  </div>
+                                  {sub.customerName && (
+                                    <div className="font-mono text-xs text-[#5F6B66] dark:text-slate-400">
+                                      {sub.maskedPhone}
+                                    </div>
+                                  )}
+                                  {sub.customerEmail && (
+                                    <div className="flex items-center gap-1 truncate text-[11px] text-[#5F6B66] dark:text-slate-400">
+                                      <Mail className="h-3 w-3 shrink-0" />
+                                      <span className="truncate">{sub.customerEmail}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Subscription */}
+                            <td className="px-5 py-4 align-middle space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getSubStatusPill(sub.status)}`}>
+                                  {sub.status}
+                                </span>
+                                {sub.source === 'MANUAL' ? (
+                                  <span className="inline-flex rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+                                    Manual
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-[#5F6B66] dark:text-slate-400">
+                                    {sub.planName}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[11px] text-[#5F6B66] dark:text-slate-400">
+                                <Calendar className="h-3 w-3 shrink-0" />
+                                <span>Paid until {formatShortDate(sub.currentPeriodEnd)}</span>
+                              </div>
+                              {sub.razorpaySubscriptionId ? (
+                                <div className="font-mono text-[10px] text-[#68736E] dark:text-slate-500">
+                                  {sub.razorpaySubscriptionId}
+                                </div>
+                              ) : sub.adminNote ? (
+                                <div className="max-w-[200px] truncate text-[11px] text-[#5F6B66] dark:text-slate-400" title={sub.adminNote}>
+                                  {sub.adminNote}
+                                </div>
+                              ) : null}
+                            </td>
+
+                            {/* Alerts & Consent */}
+                            <td className="px-5 py-4 align-middle space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                    sub.eligible
+                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {sub.eligible ? (
+                                    <CheckCircle2 className="h-3 w-3" />
+                                  ) : (
+                                    <AlertCircle className="h-3 w-3" />
+                                  )}
+                                  {sub.eligible ? 'Ready' : 'Paused'}
+                                </span>
+                                <span className="text-[11px] text-[#5F6B66] dark:text-slate-400">
+                                  {sub.consentStatusLabel}
+                                </span>
+                              </div>
+                              {!sub.eligible && (
+                                <p className="max-w-[220px] text-[11px] leading-snug text-[#68736E] dark:text-slate-400">
+                                  {sub.eligibilitySummary}
+                                </p>
+                              )}
+                            </td>
+
+                            {/* Activity */}
+                            <td className="px-5 py-4 align-middle space-y-1">
+                              {sub.latestDelivery ? (
+                                <div className="flex items-center gap-1.5 text-xs font-bold text-[#17201D] dark:text-white">
+                                  <MessageSquare className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                  <span>{sub.latestDelivery.drawNumber}</span>
+                                  <span className="text-[11px] font-normal text-[#5F6B66] dark:text-slate-400">
+                                    · {sub.latestDelivery.label || sub.latestDelivery.status}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-[#68736E] dark:text-slate-500">No messages yet</span>
+                              )}
+                              <div className="flex flex-wrap gap-2 text-[11px] text-[#5F6B66] dark:text-slate-400">
+                                <span>Sent <strong className="text-[#17201D] dark:text-slate-200">{sub.currentPeriodStats.sent}</strong></span>
+                                <span>Read <strong className="text-[#17201D] dark:text-slate-200">{sub.currentPeriodStats.read}</strong></span>
+                                {sub.currentPeriodStats.failed > 0 && (
+                                  <span className="font-semibold text-rose-700 dark:text-rose-400">
+                                    Failed {sub.currentPeriodStats.failed}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Actions */}
+                            <td className="px-5 py-4 align-middle text-right">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                {sub.eligible && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setQuickSendTarget({
+                                        id: sub.id,
+                                        maskedPhone: sub.maskedPhone,
+                                        label: sub.customerName || sub.planName,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                                  >
+                                    <Send className="h-3.5 w-3.5" />
+                                    Send result
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedMembershipId(sub.id)}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8E0DB] bg-white px-3 py-1.5 text-xs font-bold text-[#17201D] transition-colors hover:bg-[#F7F8F6] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  View
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Stacked Cards */}
+                  <div className="divide-y divide-[#EEF2EF] md:hidden dark:divide-slate-800">
+                    {subscribers.map((sub) => (
+                      <div key={sub.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                                sub.source === 'MANUAL'
+                                  ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
+                                  : 'bg-emerald-100 text-[#0B3B32] dark:bg-emerald-950/70 dark:text-emerald-300'
+                              }`}
+                            >
+                              {getInitials(sub)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-[#17201D] dark:text-white">
+                                {sub.customerName || sub.maskedPhone}
+                              </p>
+                              {sub.customerName && (
+                                <p className="font-mono text-xs text-[#5F6B66] dark:text-slate-400">
+                                  {sub.maskedPhone}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${getSubStatusPill(sub.status)}`}>
+                            {sub.status}
                           </span>
-                          {!sub.eligible && (
-                            <div className="mt-1 max-w-xs text-[11px] text-[#5F6B66]">{sub.eligibilitySummary}</div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 align-top text-[11px] text-[#34423B] dark:text-slate-300">
-                          <div>Sent: <strong>{sub.currentPeriodStats.sent}</strong> · Deliv: <strong>{sub.currentPeriodStats.delivered}</strong></div>
-                          <div>Read: <strong>{sub.currentPeriodStats.read}</strong> · Fail: <strong>{sub.currentPeriodStats.failed}</strong> · Q: <strong>{sub.currentPeriodStats.queued}</strong></div>
-                        </td>
-                        <td className="px-4 py-3 align-top text-[11px]">
-                          {sub.latestDelivery ? (
-                            <>
-                              <div className="font-bold text-[#17201D] dark:text-slate-100">{sub.latestDelivery.drawNumber}</div>
-                              <div className="text-[#5F6B66] dark:text-slate-400">{sub.latestDelivery.label || sub.latestDelivery.status}</div>
-                            </>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5F6B66] dark:text-slate-400">
+                          {sub.source === 'MANUAL' ? (
+                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+                              Manual
+                            </span>
                           ) : (
-                            <span className="text-[#75817B]">No messages yet</span>
+                            <span className="font-semibold text-[#17201D] dark:text-slate-200">{sub.planName}</span>
                           )}
-                        </td>
-                        <td className="px-4 py-3 align-top text-right">
-                          <div className="inline-flex flex-col items-end gap-1.5">
+                          <span>·</span>
+                          <span>Paid until {formatShortDate(sub.currentPeriodEnd)}</span>
+                          <span>·</span>
+                          <span className={sub.eligible ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'font-bold text-amber-700 dark:text-amber-400'}>
+                            {sub.eligible ? 'Ready for alerts' : 'Not eligible'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMembershipId(sub.id)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8E0DB] bg-white px-3 py-2 text-xs font-bold text-[#17201D] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View details
+                          </button>
+                          {sub.eligible && (
                             <button
                               type="button"
-                              onClick={() => setSelectedMembershipId(sub.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#D8E0DB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17201D] hover:bg-[#F7F8F6] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                              onClick={() =>
+                                setQuickSendTarget({
+                                  id: sub.id,
+                                  maskedPhone: sub.maskedPhone,
+                                  label: sub.customerName || sub.planName,
+                                })
+                              }
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B3B32] px-3 py-2 text-xs font-bold text-white dark:bg-emerald-600"
                             >
-                              <Eye className="h-3 w-3" />
-                              Inspect
+                              <Send className="h-3.5 w-3.5" />
+                              Send result
                             </button>
-                            {sub.eligible && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setQuickSendTarget({
-                                    id: sub.id,
-                                    maskedPhone: sub.maskedPhone,
-                                    label: sub.customerName || sub.planName,
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                              >
-                                <Send className="h-3 w-3" />
-                                Send official result
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                          )}
+                        </div>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* SUBTAB 2: Safe Manual Send */}
       {subTab === 'send' && (
