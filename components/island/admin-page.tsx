@@ -422,7 +422,7 @@ export default function AdminPage({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F4F6F5] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen bg-[#F6F8F7] text-[#111816] transition-colors dark:bg-[#090E0D] dark:text-[#ECF3EE]">
       <AdminSidebar
         activeSection={activeTab}
         whatsappSubTab={whatsappSubTab}
@@ -443,22 +443,22 @@ export default function AdminPage({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Command Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 h-16 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#0C1311]/80">
+          <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-5 sm:px-8">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:bg-slate-50 lg:hidden dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
                 aria-label="Open admin sidebar"
               >
-                <Menu className="w-4 h-4" />
+                <Menu className="h-4 w-4" />
               </button>
               <div className="min-w-0">
-                <h1 className="truncate text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                <h1 className="truncate text-[17px] sm:text-[18px] font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
                   {activeMeta.title}
                 </h1>
-                <p className="hidden sm:block truncate text-xs text-slate-500 dark:text-slate-400">
+                <p className="hidden sm:block truncate text-[12px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                   {activeMeta.subtitle}
                 </p>
               </div>
@@ -468,18 +468,18 @@ export default function AdminPage({
               <button
                 type="button"
                 onClick={() => handleChangeTheme(themeMode === 'dark' ? 'light' : 'dark')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 text-[12px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
                 aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 title={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               >
                 {themeMode === 'dark' ? (
                   <>
-                    <Sun className="w-3.5 h-3.5 text-amber-400" />
+                    <Sun className="h-3.5 w-3.5 text-amber-400" />
                     <span className="hidden sm:inline">Light</span>
                   </>
                 ) : (
                   <>
-                    <Moon className="w-3.5 h-3.5 text-slate-600" />
+                    <Moon className="h-3.5 w-3.5 text-slate-600" />
                     <span className="hidden sm:inline">Dark</span>
                   </>
                 )}
@@ -488,13 +488,13 @@ export default function AdminPage({
               <button
                 type="button"
                 onClick={() => handleSelectSection('security')}
-                className={`hidden sm:inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[12px] font-semibold transition-colors ${
                   activeTab === 'security'
-                    ? 'border-[#0B3B32] bg-[#0B3B32] text-white dark:border-emerald-500 dark:bg-emerald-600'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                    ? 'border-[#0B3B32] bg-[#0B3B32] text-white shadow-sm shadow-[#0B3B32]/20 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'border-slate-200/80 bg-white text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]'
                 }`}
               >
-                <KeyRound className="w-3.5 h-3.5" />
+                <KeyRound className="h-3.5 w-3.5" />
                 <span>Password</span>
               </button>
 
@@ -502,17 +502,17 @@ export default function AdminPage({
                 type="button"
                 onClick={refreshAll}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 text-[12px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
                 title="Refresh dashboard data"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                 <span className="hidden md:inline">Refresh</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-5 py-7 sm:px-8 space-y-6">
           <p className="text-xs text-slate-500 sm:hidden dark:text-slate-400">
             {activeMeta.subtitle}
           </p>

@@ -167,17 +167,17 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
               key={title}
               type="button"
               onClick={onClick}
-              className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-left transition-all hover:border-[#0B3B32]/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/50"
+              className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all duration-150 hover:border-[#0B3B32]/40 hover:shadow-md dark:border-white/[0.08] dark:bg-[#0E1513] dark:hover:border-emerald-500/40"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${accent}`}>
-                  <Icon className="w-5 h-5" />
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-xs ${accent}`}>
+                  <Icon className="h-[18px] w-[18px]" />
                 </span>
-                <ArrowRight className="w-4 h-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#0B3B32] dark:group-hover:text-emerald-400" />
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#0B3B32] dark:group-hover:text-emerald-400" />
               </div>
               <div>
-                <p className="text-base font-extrabold text-slate-900 dark:text-white">{title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{title}</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
                   {desc}
                 </p>
               </div>
@@ -203,7 +203,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Active Paid Customers</span>
@@ -218,7 +218,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <MessageSquare className="w-4 h-4 text-sky-600 dark:text-sky-400" />
               <span>WhatsApp Alerts Sent</span>
@@ -237,7 +237,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <FileClock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Results Published</span>
@@ -254,7 +254,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
 
       {/* Bottom 2 Columns: Setup Status + Recent Results */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
@@ -315,7 +315,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">

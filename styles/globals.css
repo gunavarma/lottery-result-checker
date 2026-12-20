@@ -175,6 +175,39 @@
   }
 }
 
+/* Scoped SaaS typography & control refinement for the Admin Console */
+.kd-admin {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+.kd-admin h1,
+.kd-admin h2,
+.kd-admin h3,
+.kd-admin h4 {
+  font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.kd-admin code,
+.kd-admin .font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.kd-admin .font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.kd-admin button,
+.kd-admin a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kd-admin button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

@@ -31,6 +31,12 @@ const { title, subtitle = 'Operator console', hideHeader = false } = Astro.props
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <title>{title}</title>
     <script is:inline>
       (function () {
@@ -58,7 +64,7 @@ const { title, subtitle = 'Operator console', hideHeader = false } = Astro.props
       })();
     </script>
   </head>
-  <body class="min-h-screen bg-[#F4F7F5] text-[#17201D] font-sans antialiased transition-colors duration-200 dark:bg-[#0B1210] dark:text-[#ECF3EE]">
+  <body class="kd-admin min-h-screen bg-[#F6F8F7] text-[#111816] font-sans antialiased transition-colors duration-200 dark:bg-[#090E0D] dark:text-[#ECF3EE]">
     {
       !hideHeader && (
         <header class="border-b border-[#1E3A32] bg-[#0B251F] text-white dark:border-[#1E3029] dark:bg-[#0D1814]">

@@ -217,7 +217,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
   };
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       {accountInfo?.source === 'dev-fallback' && (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
           <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
@@ -248,7 +248,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Password Change Card */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 space-y-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-7 space-y-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0B3B32]/10 text-[#0B3B32] dark:bg-emerald-500/20 dark:text-emerald-300">
               <KeyRound className="w-5 h-5" />
@@ -417,7 +417,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
 
         {/* Right Side: Account Summary + Theme */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
               Theme
             </h3>
@@ -453,7 +453,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
             <div className="flex items-center gap-2.5">
               <UserCheck className="w-4 h-4 text-[#0B3B32] dark:text-emerald-400" />
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">

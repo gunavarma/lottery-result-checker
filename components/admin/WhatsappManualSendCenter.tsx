@@ -295,7 +295,7 @@ export function WhatsappManualSendCenter({
 
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Left: Choose Draw & Audience */}
-        <div className="lg:col-span-3 rounded-2xl border border-[#E2E7E3] bg-white p-6 space-y-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="lg:col-span-3 rounded-2xl border border-slate-200/80 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
@@ -431,7 +431,7 @@ export function WhatsappManualSendCenter({
         </div>
 
         {/* Right: WhatsApp-style Message Preview */}
-        <div className="lg:col-span-2 rounded-2xl border border-[#E2E7E3] bg-white p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white p-6 space-y-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
@@ -490,7 +490,7 @@ export function WhatsappManualSendCenter({
 
       {/* Step 3: Check & Send */}
       {data?.preflight && (
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-6 space-y-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
           <div className="flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
               3
@@ -554,7 +554,7 @@ export function WhatsappManualSendCenter({
               type="button"
               disabled={!canSubmit}
               onClick={handleManualSend}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0B3B32] px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#16845B] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3B32] px-6 text-[13px] font-semibold text-white shadow-sm shadow-[#0B3B32]/20 transition-colors hover:bg-[#16654E] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {sending ? 'Sending…' : 'Send Alerts Now'}
@@ -564,7 +564,7 @@ export function WhatsappManualSendCenter({
       )}
 
       {/* Optional Self-Test */}
-      <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 text-xs space-y-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-xs space-y-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
         <div className="flex items-center gap-2 font-extrabold text-[#17201D] dark:text-white">
           <FlaskConical className="h-4 w-4 text-[#0B3B32] dark:text-emerald-400" />
           Send a test to my own number
