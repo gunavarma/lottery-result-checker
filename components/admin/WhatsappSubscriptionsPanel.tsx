@@ -892,14 +892,14 @@ export function WhatsappSubscriptionsPanel({
       {subTab === 'deliveries' && (
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Memberships by status</h3>
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Customers by Status</h3>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(membershipCounts).length === 0 ? (
-                  <span className="text-xs text-[#68736E] dark:text-slate-400">No memberships recorded yet.</span>
+                  <span className="text-xs text-[#68736E] dark:text-slate-400">No customers yet.</span>
                 ) : (
                   Object.entries(membershipCounts).map(([status, count]) => (
-                    <span key={status} className="rounded-lg border border-[#E2E7E3] bg-[#F7F7F4] px-2.5 py-1 text-xs font-bold text-[#17201D] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                    <span key={status} className="rounded-full border border-[#E2E7E3] bg-[#F7F9F8] px-3 py-1 text-xs font-bold text-[#17201D] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                       {status}: {count}
                     </span>
                   ))
@@ -907,106 +907,117 @@ export function WhatsappSubscriptionsPanel({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Delivery queue by status</h3>
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Filter Message Log</h3>
               <div className="flex flex-wrap gap-2">
                 {['', 'QUEUED', 'SENDING', 'SENT', 'FAILED', 'SKIPPED'].map((filter) => (
                   <button
                     key={filter || 'ALL'}
                     type="button"
                     onClick={() => setStatusFilter(filter)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                    className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                       statusFilter === filter
                         ? 'border-[#0B3B32] bg-[#0B3B32] text-white dark:border-emerald-500 dark:bg-emerald-600'
-                        : 'border-[#E2E7E3] bg-[#F7F7F4] text-[#17201D] hover:bg-[#EAEFEA]'
+                        : 'border-[#E2E7E3] bg-[#F7F9F8] text-[#17201D] hover:bg-[#EAEFEA] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {filter || 'ALL'}
-                    {filter ? `: ${deliveryCounts[filter] ?? 0}` : ''}
+                    {filter ? ` · ${deliveryCounts[filter] ?? 0}` : ''}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
-            <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
-              Recent Result Deliveries ({deliveries.length})
+          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="border-b border-[#E2E7E3] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
+              Recent Messages ({deliveries.length})
             </div>
             {deliveries.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No delivery records match this filter.</p>
+              <p className="p-8 text-center text-xs text-[#68736E] dark:text-slate-400">No messages match this filter.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
+                  <thead className="bg-[#F7F9F8] text-[11px] font-bold uppercase tracking-wider text-[#5F6B66] dark:bg-slate-950/70 dark:text-slate-400">
                     <tr>
-                      <th className="px-4 py-2.5 font-bold">Draw</th>
-                      <th className="px-4 py-2.5 font-bold">Membership</th>
-                      <th className="px-4 py-2.5 font-bold">Queue / Provider</th>
-                      <th className="px-4 py-2.5 font-bold">Meta Message ID</th>
-                      <th className="px-4 py-2.5 font-bold">Attempts / Error</th>
-                      <th className="px-4 py-2.5 font-bold text-right">Retry / Inspect</th>
+                      <th className="px-5 py-3">Draw</th>
+                      <th className="px-5 py-3">Customer</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3">WhatsApp ID</th>
+                      <th className="px-5 py-3">Details</th>
+                      <th className="px-5 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E7E3]">
-                    {deliveries.map((item) => (
-                      <tr key={item.id} className="hover:bg-[#FAFAF8] dark:hover:bg-slate-800/60">
-                        <td className="px-4 py-3">
-                          <div className="font-bold text-[#17201D] dark:text-slate-100">{item.draw.drawNumber}</div>
-                          <div className="text-[11px] text-[#68736E] dark:text-slate-400">{item.draw.lotteryName} · {item.triggerType}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedMembershipId(item.membership.id)}
-                            className="font-semibold text-[#0B3B32] underline dark:text-emerald-300"
-                          >
-                            {item.membership.planCode} • {item.membership.status}
-                          </button>
-                          <div className="text-[11px] text-[#68736E] dark:text-slate-400">
-                            {item.membership.eligibleNow ? 'Eligible' : `Ineligible (${item.membership.ineligibleReason})`}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="font-bold text-[#17201D] dark:text-slate-100">{item.status}</span>
-                          {item.providerStatus && (
-                            <div className="text-[11px] text-[#68736E] dark:text-slate-400">Meta: {item.providerStatus}</div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-[#34423B] dark:text-slate-300">
-                          {item.providerMessageId ? item.providerMessageId.slice(0, 22) + (item.providerMessageId.length > 22 ? '…' : '') : '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div>
-                            Attempts: {item.attemptCount}
-                            {item.manualRetryCount > 0 ? ` (manual: ${item.manualRetryCount})` : ''}
-                          </div>
-                          {(item.errorCode || item.errorMessage) && (
-                            <div className="max-w-xs truncate text-[11px] text-rose-700" title={item.errorMessage || ''}>
-                              {item.errorCode}: {item.errorMessage}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {item.retryableSafely ? (
+                  <tbody className="divide-y divide-[#EEF2EF] dark:divide-slate-800">
+                    {deliveries.map((item) => {
+                      const pillClass =
+                        item.providerStatus === 'DELIVERED' || item.providerStatus === 'READ'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : item.status === 'SENT'
+                            ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300'
+                            : item.status === 'FAILED'
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
+                              : item.status === 'SKIPPED'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                                : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+                      return (
+                        <tr key={item.id} className="hover:bg-[#F9FBFA] dark:hover:bg-slate-800/40">
+                          <td className="px-5 py-3.5">
+                            <div className="font-bold text-[#17201D] dark:text-white">{item.draw.drawNumber}</div>
+                            <div className="text-[11px] text-[#68736E] dark:text-slate-400">{item.draw.lotteryName} · {item.triggerType}</div>
+                          </td>
+                          <td className="px-5 py-3.5">
                             <button
                               type="button"
-                              disabled={retryingId === item.id}
-                              onClick={() => handleSafeRetry(item.id)}
-                              title={item.retryReason}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16845B] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                              onClick={() => setSelectedMembershipId(item.membership.id)}
+                              className="font-bold text-[#0B3B32] hover:underline dark:text-emerald-300"
                             >
-                              <RotateCcw className="h-3 w-3" />
-                              {retryingId === item.id ? 'Retrying…' : 'Safe retry'}
+                              {item.membership.planCode} · {item.membership.status}
                             </button>
-                          ) : (
-                            <span className="text-[11px] text-[#5F6B66] dark:text-slate-400" title={item.retryReason}>
-                              {item.providerMessageId ? 'Accepted by Meta' : item.retryReason}
+                            <div className="text-[11px] text-[#68736E] dark:text-slate-400">
+                              {item.membership.eligibleNow ? 'Ready for alerts' : 'Not eligible'}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pillClass}`}>
+                              {item.providerStatus || item.status}
                             </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="px-5 py-3.5 font-mono text-[11px] text-[#34423B] dark:text-slate-300">
+                            {item.providerMessageId ? item.providerMessageId.slice(0, 20) + (item.providerMessageId.length > 20 ? '…' : '') : '—'}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="text-[#34423B] dark:text-slate-300">
+                              Attempts: <strong>{item.attemptCount}</strong>
+                              {item.manualRetryCount > 0 ? ` (manual: ${item.manualRetryCount})` : ''}
+                            </div>
+                            {(item.errorCode || item.errorMessage) && (
+                              <div className="max-w-xs truncate text-[11px] text-rose-700 dark:text-rose-400" title={item.errorMessage || ''}>
+                                {item.errorCode}: {item.errorMessage}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            {item.retryableSafely ? (
+                              <button
+                                type="button"
+                                disabled={retryingId === item.id}
+                                onClick={() => handleSafeRetry(item.id)}
+                                title={item.retryReason}
+                                className="inline-flex items-center gap-1 rounded-xl bg-[#0B3B32] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#16845B] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                {retryingId === item.id ? 'Retrying…' : 'Retry'}
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-[#5F6B66] dark:text-slate-400" title={item.retryReason}>
+                                {item.providerMessageId ? 'Accepted' : 'Cannot retry'}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1015,25 +1026,25 @@ export function WhatsappSubscriptionsPanel({
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Razorpay Webhook Audit */}
-            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
-              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
-                Recent Razorpay Webhook Events ({webhookEvents.length})
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="border-b border-[#E2E7E3] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
+                Payment Events ({webhookEvents.length})
               </div>
               {webhookEvents.length === 0 ? (
-                <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No Razorpay webhook events logged yet.</p>
+                <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No payment events yet.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
+                    <thead className="bg-[#F7F9F8] text-[#5F6B66] dark:bg-slate-950/70 dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-2.5 font-bold">Event</th>
                         <th className="px-4 py-2.5 font-bold">Subscription</th>
-                        <th className="px-4 py-2.5 font-bold">Outcome</th>
+                        <th className="px-4 py-2.5 font-bold">Result</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E7E3]">
+                    <tbody className="divide-y divide-[#EEF2EF] dark:divide-slate-800">
                       {webhookEvents.map((ev) => (
-                        <tr key={ev.id}>
+                        <tr key={ev.id} className="hover:bg-[#F9FBFA] dark:hover:bg-slate-800/40">
                           <td className="px-4 py-2.5">
                             <div className="font-bold text-[#17201D] dark:text-slate-100">{ev.eventType}</div>
                             <div className="font-mono text-[10px] text-[#68736E] dark:text-slate-400">{ev.eventId}</div>
@@ -1054,25 +1065,25 @@ export function WhatsappSubscriptionsPanel({
             </div>
 
             {/* Admin Action Audit */}
-            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
-              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
-                Admin Action Audit Log ({recentAudits.length})
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="border-b border-[#E2E7E3] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
+                Admin Activity Log ({recentAudits.length})
               </div>
               {recentAudits.length === 0 ? (
                 <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No admin WhatsApp actions recorded yet.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
+                    <thead className="bg-[#F7F9F8] text-[#5F6B66] dark:bg-slate-950/70 dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-2.5 font-bold">Action</th>
                         <th className="px-4 py-2.5 font-bold">Operator</th>
                         <th className="px-4 py-2.5 font-bold">Outcome</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E7E3]">
+                    <tbody className="divide-y divide-[#EEF2EF] dark:divide-slate-800">
                       {recentAudits.map((audit) => (
-                        <tr key={audit.id}>
+                        <tr key={audit.id} className="hover:bg-[#F9FBFA] dark:hover:bg-slate-800/40">
                           <td className="px-4 py-2.5">
                             <div className="font-bold text-[#17201D] dark:text-slate-100">{audit.actionType}</div>
                             {audit.reason && <div className="text-[11px] text-[#68736E] dark:text-slate-400">{audit.reason}</div>}

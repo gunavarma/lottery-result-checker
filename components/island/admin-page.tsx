@@ -8,8 +8,6 @@ import {
   CheckCircle2,
   Clock,
   Database,
-  FileText,
-  Hash,
   KeyRound,
   Menu,
   Moon,
@@ -19,7 +17,6 @@ import {
   Search,
   Sun,
   Trash2,
-  Trophy,
   X,
 } from 'lucide-react';
 import {
@@ -584,11 +581,15 @@ export default function AdminPage({
           {/* Main Entry Form */}
           <div className="xl:col-span-2 space-y-6">
             {/* Lottery Selection */}
-            <div className="bg-white rounded-3xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900/90 dark:border-slate-800">
-              <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-slate-100">
-                <FileText className="w-4 h-4 text-[#0B3B32] dark:text-emerald-400" />
-                <span>Lottery Scheme</span>
-              </h2>
+            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
+                  1
+                </span>
+                <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-white">
+                  <span>Pick Lottery Scheme</span>
+                </h2>
+              </div>
               <select
                 value={selectedLotteryId}
                 onChange={(e) => setSelectedLotteryId(e.target.value)}
@@ -610,11 +611,15 @@ export default function AdminPage({
             </div>
 
             {/* Draw Details */}
-            <div className="bg-white rounded-3xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900/90 dark:border-slate-800">
-              <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-slate-100">
-                <Hash className="w-4 h-4 text-[#0B3B32] dark:text-emerald-400" />
-                <span>Draw Identification</span>
-              </h2>
+            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
+                  2
+                </span>
+                <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-white">
+                  <span>Draw Number & Date</span>
+                </h2>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="font-bold text-[#17201D] text-xs block dark:text-slate-300">Draw Number</label>
@@ -685,12 +690,16 @@ export default function AdminPage({
             </div>
 
             {/* Prize Tiers */}
-            <div className="bg-white rounded-3xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900/90 dark:border-slate-800">
+            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-slate-100">
-                  <Trophy className="w-4 h-4 text-[#C8A45D]" />
-                  <span>Prize Tiers & Winning Numbers</span>
-                </h2>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
+                    3
+                  </span>
+                  <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-white">
+                    <span>Prizes & Winning Numbers</span>
+                  </h2>
+                </div>
                 <button
                   onClick={addPrizeTier}
                   disabled={prizes.length >= 10}
@@ -844,7 +853,7 @@ export default function AdminPage({
 
           {/* Entry Sidebar */}
           <div className="space-y-4">
-            <div className="bg-white rounded-3xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900/90 dark:border-slate-800">
+            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
               <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-slate-100">
                 <Calendar className="w-4 h-4 text-[#C8A45D]" />
                 Entry Guide
@@ -873,7 +882,7 @@ export default function AdminPage({
               </div>
             </div>
 
-            <div className="bg-[#F7F7F4] rounded-3xl p-6 border border-[#E2E7E3] space-y-3 text-xs dark:bg-slate-900/70 dark:border-slate-800">
+            <div className="bg-[#F7F7F4] rounded-2xl p-6 border border-[#E2E7E3] space-y-3 text-xs dark:bg-slate-900 dark:border-slate-800">
               <div className="flex items-center gap-2 text-[#68736E] dark:text-slate-300">
                 <Clock className="w-3.5 h-3.5 text-[#C8A45D]" />
                 <span className="font-bold text-[#17201D] dark:text-slate-100">Verification Levels</span>
