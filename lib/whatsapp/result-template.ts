@@ -233,6 +233,7 @@ export async function enqueueOfficialDrawWhatsappResults(input: {
       status: true,
       verificationLevel: true,
       sourceDocumentUrl: true,
+      publishedAt: true,
     },
   });
   if (!draw || draw.status !== 'PUBLISHED' || draw.verificationLevel !== 'OFFICIAL' || !draw.sourceDocumentUrl) {
@@ -253,6 +254,7 @@ export async function enqueueOfficialDrawWhatsappResults(input: {
       whatsappOptedOutAt: null,
       accessRevokedReason: null,
       planCode: { not: 'live_test' },
+      currentPeriodStart: { lte: draw.publishedAt || now },
       currentPeriodEnd: { gt: now },
     },
     select: {
@@ -552,6 +554,30 @@ export async function dispatchQueuedWhatsappResultTemplates(dataKey: string) {
   const now = new Date();
   const staleClaimTime = new Date(now.getTime() - 15 * 60_000);
 
+  // Reconcile recent official results on every scheduled run. The initial queue
+  // write happens alongside result publishing, so this catches a transient DB
+  // failure there and recovers any missed result while its membership is paid.
+  const reconciliationStart = new Date(now.getTime() - 7 * 24 * 60 * 60_000);
+  const recentOfficialDraws = await prisma.draw.findMany({
+    where: {
+      status: 'PUBLISHED',
+      verificationLevel: 'OFFICIAL',
+      sourceDocumentUrl: { not: null },
+      publishedAt: { gte: reconciliationStart, lte: now },
+    },
+    orderBy: { publishedAt: 'asc' },
+    take: 200,
+    select: { id: true },
+  });
+  let recoveredQueued = 0;
+  for (const draw of recentOfficialDraws) {
+    recoveredQueued += await enqueueOfficialDrawWhatsappResults({
+      drawId: draw.id,
+      official: true,
+      hasPdf: true,
+    });
+  }
+
   // Never resend a message that already received a Meta message ID.
   await prisma.whatsappResultDelivery.updateMany({
     where: {
@@ -600,7 +626,7 @@ export async function dispatchQueuedWhatsappResultTemplates(dataKey: string) {
     select: { id: true },
   });
 
-  const totals = { queued: due.length, sent: 0, skipped: 0, retry: 0, failed: 0 };
+  const totals = { queued: due.length, recoveredQueued, sent: 0, skipped: 0, retry: 0, failed: 0 };
   for (let offset = 0; offset < due.length; offset += CONCURRENCY) {
     const batch = due.slice(offset, offset + CONCURRENCY);
     const results = await Promise.all(batch.map(({ id }) => deliverOne(id, dataKey)));

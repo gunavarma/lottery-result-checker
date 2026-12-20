@@ -11,7 +11,7 @@ import { NewsIndexPageIsland } from '@/components/island/news-index-page';
 import { getDailyKeralaLotteryVideos } from '@/lib/news/youtube-news';
 import { REVALIDATE, setRevalidateHeaders } from '../../lib/cache-headers';
 
-setRevalidateHeaders(Astro, REVALIDATE.STATIC_PAGE);
+setRevalidateHeaders(Astro, REVALIDATE.CONTENT);
 
 const videos = await getDailyKeralaLotteryVideos();
 ---

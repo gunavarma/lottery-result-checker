@@ -26,7 +26,7 @@ if (!isLocale(locale) || locale === 'en') {
   return Astro.rewrite('/404');
 }
 
-setRevalidateHeaders(Astro, REVALIDATE.STATIC_PAGE);
+setRevalidateHeaders(Astro, REVALIDATE.CONTENT);
 
 const head = mirrorMetadata(locale, '/news', metadata);
 const videos = await getDailyKeralaLotteryVideos();

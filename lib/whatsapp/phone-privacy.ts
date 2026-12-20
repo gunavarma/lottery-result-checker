@@ -11,6 +11,10 @@ function encodeBase64(value: Uint8Array): string {
   return btoa(binary);
 }
 
+function toArrayBuffer(value: Uint8Array): ArrayBuffer {
+  return Uint8Array.from(value).buffer;
+}
+
 export function normalizeWhatsAppPhone(value: string): string | null {
   let normalized = value.trim().replace(/[\s().-]/g, '');
   if (normalized.startsWith('00')) normalized = `+${normalized.slice(2)}`;
@@ -23,7 +27,7 @@ async function deriveKeys(secret: string) {
   const raw = decodeBase64(secret);
   if (raw.byteLength !== 32) throw new Error('Invalid WhatsApp data encryption key');
 
-  const material = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveKey']);
+  const material = await crypto.subtle.importKey('raw', toArrayBuffer(raw), 'HKDF', false, ['deriveKey']);
   const derive = (info: string, algorithm: AlgorithmIdentifier | HmacImportParams, usages: KeyUsage[]) =>
     crypto.subtle.deriveKey(
       {
@@ -66,9 +70,9 @@ export async function decryptWhatsAppPhone(value: string, secret: string): Promi
   if (!encodedIv || !encodedCiphertext) throw new Error('Invalid encrypted WhatsApp phone number');
   const { encryptionKey } = await deriveKeys(secret);
   const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: decodeBase64(encodedIv) },
+    { name: 'AES-GCM', iv: toArrayBuffer(decodeBase64(encodedIv)) },
     encryptionKey,
-    decodeBase64(encodedCiphertext),
+    toArrayBuffer(decodeBase64(encodedCiphertext)),
   );
   return new TextDecoder().decode(plaintext);
 }
