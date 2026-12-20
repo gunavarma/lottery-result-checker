@@ -1,7 +1,12 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { prisma, serializeData } from '@/lib/prisma';
-import { getAdminActorLabel, isAdminSession, isSameOriginRequest, requireAdminApi } from '@/lib/admin/session';
+import {
+  getAdminActorLabel,
+  isAdminSessionAsync,
+  isSameOriginRequest,
+  requireAdminApi,
+} from '@/lib/admin/session';
 import { getRazorpayCredentials } from '@/lib/razorpay';
 import { getServerEnv } from '@/lib/server-env';
 import { evaluateMembershipEligibility, explainEligibilityReason } from '@/lib/whatsapp/membership';
@@ -309,7 +314,7 @@ export const POST: APIRoute = async ({ request }) => {
   const denied = await requireAdminApi(request);
   if (denied) return denied;
 
-  if (isAdminSession(request) && !isSameOriginRequest(request)) {
+  if ((await isAdminSessionAsync(request)) && !isSameOriginRequest(request)) {
     return Response.json({ success: false, error: 'Cross-site retry requests are not permitted.' }, { status: 403 });
   }
 

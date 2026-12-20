@@ -10,14 +10,14 @@
 import AdminLayout from '../layouts/AdminLayout.astro';
 import { AdminPageIsland } from '@/components/island/admin-page';
 import { setNoStoreHeaders } from '../lib/cache-headers';
-import { getAdminConfig } from '@/lib/admin/session';
+import { getEffectiveAdminConfig } from '@/lib/admin/session';
 
 setNoStoreHeaders(Astro);
 
-const config = getAdminConfig();
+const config = await getEffectiveAdminConfig();
 ---
 
-<AdminLayout title="Admin panel — KeralaDraws" subtitle="Result publishing">
+<AdminLayout title="Admin panel — KeralaDraws" subtitle="Result publishing" hideHeader={true}>
   <Fragment slot="actions">
     <div class="flex items-center gap-3 text-[11px]">
       <span class="hidden text-white/60 sm:inline">
@@ -34,5 +34,10 @@ const config = getAdminConfig();
     </div>
   </Fragment>
 
-  <AdminPageIsland client:load locale="en" />
+  <AdminPageIsland
+    client:load
+    locale="en"
+    username={config.username}
+    isDevFallback={config.devFallback && !config.customPasswordSet}
+  />
 </AdminLayout>

@@ -117,8 +117,28 @@ function formatDateTime(iso: string | null): string {
   return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
-  const [subTab, setSubTab] = useState<'directory' | 'send' | 'deliveries'>('directory');
+export function WhatsappSubscriptionsPanel({
+  onUnauthorized,
+  initialSubTab = 'directory',
+  onSubTabChange,
+}: {
+  onUnauthorized: () => void;
+  initialSubTab?: 'directory' | 'send' | 'deliveries';
+  onSubTabChange?: (tab: 'directory' | 'send' | 'deliveries') => void;
+}) {
+  const [subTab, setSubTabState] = useState<'directory' | 'send' | 'deliveries'>(initialSubTab);
+
+  useEffect(() => {
+    setSubTabState(initialSubTab);
+  }, [initialSubTab]);
+
+  const setSubTab = useCallback(
+    (next: 'directory' | 'send' | 'deliveries') => {
+      setSubTabState(next);
+      onSubTabChange?.(next);
+    },
+    [onSubTabChange]
+  );
   const [loading, setLoading] = useState(true);
   const [dirLoading, setDirLoading] = useState(true);
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -254,17 +274,17 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
   return (
     <div className="space-y-6">
       {/* Header & Operational Health */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E7E3] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E7E3] pb-3 dark:border-slate-800">
         <div>
-          <h2 className="text-xl font-extrabold text-[#17201D]">WhatsApp Subscriber & Delivery Center</h2>
-          <p className="text-xs text-[#68736E]">
+          <h2 className="text-xl font-extrabold text-[#17201D] dark:text-slate-100">WhatsApp Subscriber & Delivery Center</h2>
+          <p className="text-xs text-[#68736E] dark:text-slate-400">
             Phone numbers stay encrypted at rest and masked by default. Full numbers are never logged or stored in browser storage.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
-              senderConfigured ? 'bg-[#16845B]/10 text-[#16845B]' : 'bg-amber-100 text-amber-900'
+              senderConfigured ? 'bg-[#16845B]/10 text-[#16845B] dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -274,7 +294,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
             type="button"
             onClick={refreshAll}
             disabled={loading || dirLoading}
-            className="p-2.5 rounded-xl bg-white border border-[#E2E7E3] hover:bg-[#F7F7F4] text-[#17201D] transition-colors disabled:opacity-40"
+            className="p-2.5 rounded-xl bg-white border border-[#E2E7E3] hover:bg-[#F7F7F4] text-[#17201D] transition-colors disabled:opacity-40 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             title="Refresh all"
           >
             <RefreshCw className={`w-4 h-4 ${loading || dirLoading ? 'animate-spin text-[#0B3B32]' : ''}`} />
@@ -284,7 +304,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
 
       {/* Operational Health + Webhook Heartbeats + Monthly Usage */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-2">
+        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-2 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="font-bold uppercase tracking-wider text-[#68736E]">Configuration Health</div>
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             <span>WhatsApp API: <strong>{health?.senderConfigured ? 'Ready' : 'Missing'}</strong></span>
@@ -294,29 +314,29 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5">
+        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="font-bold uppercase tracking-wider text-[#68736E]">Last Successful Webhooks</div>
-          <div className="text-[11px] text-[#34423B]">
+          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
             <strong>Razorpay:</strong> {formatDateTime(health?.lastRazorpayWebhookAt || null)}
             {health?.lastRazorpayEventType ? ` (${health.lastRazorpayEventType})` : ''}
           </div>
-          <div className="text-[11px] text-[#34423B]">
+          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
             <strong>Meta WhatsApp:</strong> {formatDateTime(health?.lastMetaWebhookAt || null)}
             {health?.lastMetaEventType ? ` (${health.lastMetaEventType})` : ''}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5">
+        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="font-bold uppercase tracking-wider text-[#68736E]">
             Monthly Usage {monthlyUsage ? `(${monthlyUsage.monthLabel})` : ''}
           </div>
-          <div className="flex flex-wrap gap-3 text-[11px] text-[#17201D]">
+          <div className="flex flex-wrap gap-3 text-[11px] text-[#17201D] dark:text-slate-200">
             <span>Accepted/Sent: <strong>{monthlyUsage?.sentOrAcceptedCount ?? 0}</strong></span>
             <span>Delivered: <strong>{monthlyUsage?.deliveredCount ?? 0}</strong></span>
             <span>Read: <strong>{monthlyUsage?.readCount ?? 0}</strong></span>
             <span>Failed: <strong>{monthlyUsage?.failedCount ?? 0}</strong></span>
           </div>
-          <div className="text-[11px] text-[#5F6B66]">
+          <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
             {monthlyUsage?.quota !== null && monthlyUsage?.quota !== undefined
               ? `Configured quota: ${monthlyUsage.sentOrAcceptedCount} / ${monthlyUsage.quota} (${Math.max(0, monthlyUsage.quota - monthlyUsage.sentOrAcceptedCount)} remaining)`
               : 'No monthly quota configured (WHATSAPP_MONTHLY_MESSAGE_QUOTA unset).'}
@@ -325,12 +345,12 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
       </div>
 
       {/* Sub-navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E2E7E3] pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-[#E2E7E3] pb-2 dark:border-slate-800">
         <button
           type="button"
           onClick={() => setSubTab('directory')}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            subTab === 'directory' ? 'bg-[#0B3B32] text-white' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4]'
+            subTab === 'directory' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           <Users className="h-3.5 w-3.5" />
@@ -340,7 +360,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
           type="button"
           onClick={() => setSubTab('send')}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            subTab === 'send' ? 'bg-[#0B3B32] text-white' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4]'
+            subTab === 'send' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           <Send className="h-3.5 w-3.5" />
@@ -350,7 +370,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
           type="button"
           onClick={() => setSubTab('deliveries')}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            subTab === 'deliveries' ? 'bg-[#0B3B32] text-white' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4]'
+            subTab === 'deliveries' ? 'bg-[#0B3B32] text-white dark:bg-emerald-600' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
@@ -375,7 +395,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
       {/* SUBTAB 1: Subscriber Directory */}
       {subTab === 'directory' && (
         <div className="space-y-4">
-          <div className="grid gap-3 rounded-2xl border border-[#E2E7E3] bg-white p-4 md:grid-cols-4">
+          <div className="grid gap-3 rounded-2xl border border-[#E2E7E3] bg-white p-4 md:grid-cols-4 dark:border-slate-800 dark:bg-slate-900/90">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#68736E]" />
               <input
@@ -383,7 +403,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search phone, email, name, or sub_..."
-                className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] py-2 pl-9 pr-3 text-xs text-[#17201D]"
+                className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] py-2 pl-9 pr-3 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </label>
 
@@ -391,7 +411,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
               aria-label="Filter by subscription status"
               value={subStatusFilter}
               onChange={(e) => setSubStatusFilter(e.target.value)}
-              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D]"
+              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100"
             >
               <option value="ALL">All subscription statuses</option>
               {['ACTIVE', 'AUTHENTICATED', 'CREATED', 'PENDING', 'HALTED', 'PAUSED', 'CANCELLED', 'COMPLETED', 'EXPIRED', 'REFUNDED', 'DISPUTED'].map((s) => (
@@ -403,7 +423,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
               aria-label="Filter by eligibility"
               value={eligibilityFilter}
               onChange={(e) => setEligibilityFilter(e.target.value)}
-              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D]"
+              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100"
             >
               <option value="ALL">All eligibility states</option>
               <option value="ELIGIBLE">Eligible only</option>
@@ -414,7 +434,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
               aria-label="Filter by latest message status"
               value={messageStatusFilter}
               onChange={(e) => setMessageStatusFilter(e.target.value)}
-              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D]"
+              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100"
             >
               <option value="ALL">All message statuses</option>
               {['SENT', 'DELIVERED', 'READ', 'FAILED', 'QUEUED', 'SKIPPED', 'NONE'].map((s) => (
@@ -423,15 +443,15 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
             </select>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
+          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
             {dirLoading ? (
-              <div className="p-8 text-center text-xs text-[#68736E]">Loading subscriber directory…</div>
+              <div className="p-8 text-center text-xs text-[#68736E] dark:text-slate-400">Loading subscriber directory…</div>
             ) : subscribers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#68736E]">No subscribers match your search and filters.</div>
+              <div className="p-8 text-center text-xs text-[#68736E] dark:text-slate-400">No subscribers match your search and filters.</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                  <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3 font-bold">Subscriber</th>
                       <th className="px-4 py-3 font-bold">Subscription & Billing</th>
@@ -443,33 +463,33 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                   </thead>
                   <tbody className="divide-y divide-[#E2E7E3]">
                     {subscribers.map((sub) => (
-                      <tr key={sub.id} className="hover:bg-[#FAFAF8]">
+                      <tr key={sub.id} className="hover:bg-[#FAFAF8] dark:hover:bg-slate-800/60">
                         <td className="px-4 py-3 align-top">
-                          <div className="font-mono font-bold text-[#17201D]">{sub.maskedPhone}</div>
-                          <div className="text-[11px] text-[#34423B]">
+                          <div className="font-mono font-bold text-[#17201D] dark:text-slate-100">{sub.maskedPhone}</div>
+                          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
                             Name: {sub.customerName || <span className="text-[#75817B]">Not provided</span>}
                           </div>
-                          <div className="text-[11px] text-[#34423B]">
+                          <div className="text-[11px] text-[#34423B] dark:text-slate-300">
                             Email: {sub.customerEmail || <span className="text-[#75817B]">Not provided</span>}
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="font-bold text-[#17201D]">{sub.planName} · {sub.status}</div>
-                          <div className="font-mono text-[11px] text-[#5F6B66]">{sub.razorpaySubscriptionId}</div>
-                          <div className="text-[11px] text-[#5F6B66]">
+                          <div className="font-bold text-[#17201D] dark:text-slate-100">{sub.planName} · {sub.status}</div>
+                          <div className="font-mono text-[11px] text-[#5F6B66] dark:text-slate-400">{sub.razorpaySubscriptionId}</div>
+                          <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
                             Paid through: {formatShortDate(sub.currentPeriodEnd)}
                           </div>
                           {sub.nextBillingAt && (
-                            <div className="text-[11px] text-[#5F6B66]">
+                            <div className="text-[11px] text-[#5F6B66] dark:text-slate-400">
                               Next billing: {formatShortDate(sub.nextBillingAt)}
                             </div>
                           )}
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="font-semibold text-[#17201D]">{sub.consentStatusLabel}</div>
+                          <div className="font-semibold text-[#17201D] dark:text-slate-100">{sub.consentStatusLabel}</div>
                           <span
                             className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              sub.eligible ? 'bg-[#16845B]/10 text-[#16845B]' : 'bg-amber-100 text-amber-900'
+                              sub.eligible ? 'bg-[#16845B]/10 text-[#16845B] dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
                             }`}
                           >
                             {sub.eligible ? 'Eligible' : 'Ineligible'}
@@ -478,15 +498,15 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                             <div className="mt-1 max-w-xs text-[11px] text-[#5F6B66]">{sub.eligibilitySummary}</div>
                           )}
                         </td>
-                        <td className="px-4 py-3 align-top text-[11px] text-[#34423B]">
+                        <td className="px-4 py-3 align-top text-[11px] text-[#34423B] dark:text-slate-300">
                           <div>Sent: <strong>{sub.currentPeriodStats.sent}</strong> · Deliv: <strong>{sub.currentPeriodStats.delivered}</strong></div>
                           <div>Read: <strong>{sub.currentPeriodStats.read}</strong> · Fail: <strong>{sub.currentPeriodStats.failed}</strong> · Q: <strong>{sub.currentPeriodStats.queued}</strong></div>
                         </td>
                         <td className="px-4 py-3 align-top text-[11px]">
                           {sub.latestDelivery ? (
                             <>
-                              <div className="font-bold text-[#17201D]">{sub.latestDelivery.drawNumber}</div>
-                              <div className="text-[#5F6B66]">{sub.latestDelivery.label || sub.latestDelivery.status}</div>
+                              <div className="font-bold text-[#17201D] dark:text-slate-100">{sub.latestDelivery.drawNumber}</div>
+                              <div className="text-[#5F6B66] dark:text-slate-400">{sub.latestDelivery.label || sub.latestDelivery.status}</div>
                             </>
                           ) : (
                             <span className="text-[#75817B]">No messages yet</span>
@@ -496,7 +516,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                           <button
                             type="button"
                             onClick={() => setSelectedMembershipId(sub.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#D8E0DB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17201D] hover:bg-[#F7F8F6]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#D8E0DB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17201D] hover:bg-[#F7F8F6] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                           >
                             <Eye className="h-3 w-3" />
                             Inspect
@@ -526,14 +546,14 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
       {subTab === 'deliveries' && (
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E]">Memberships by status</h3>
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Memberships by status</h3>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(membershipCounts).length === 0 ? (
-                  <span className="text-xs text-[#68736E]">No memberships recorded yet.</span>
+                  <span className="text-xs text-[#68736E] dark:text-slate-400">No memberships recorded yet.</span>
                 ) : (
                   Object.entries(membershipCounts).map(([status, count]) => (
-                    <span key={status} className="rounded-lg border border-[#E2E7E3] bg-[#F7F7F4] px-2.5 py-1 text-xs font-bold text-[#17201D]">
+                    <span key={status} className="rounded-lg border border-[#E2E7E3] bg-[#F7F7F4] px-2.5 py-1 text-xs font-bold text-[#17201D] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                       {status}: {count}
                     </span>
                   ))
@@ -541,8 +561,8 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E]">Delivery queue by status</h3>
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Delivery queue by status</h3>
               <div className="flex flex-wrap gap-2">
                 {['', 'QUEUED', 'SENDING', 'SENT', 'FAILED', 'SKIPPED'].map((filter) => (
                   <button
@@ -551,7 +571,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                     onClick={() => setStatusFilter(filter)}
                     className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                       statusFilter === filter
-                        ? 'border-[#0B3B32] bg-[#0B3B32] text-white'
+                        ? 'border-[#0B3B32] bg-[#0B3B32] text-white dark:border-emerald-500 dark:bg-emerald-600'
                         : 'border-[#E2E7E3] bg-[#F7F7F4] text-[#17201D] hover:bg-[#EAEFEA]'
                     }`}
                   >
@@ -563,16 +583,16 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
-            <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
+          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
+            <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
               Recent Result Deliveries ({deliveries.length})
             </div>
             {deliveries.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[#68736E]">No delivery records match this filter.</p>
+              <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No delivery records match this filter.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                  <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-2.5 font-bold">Draw</th>
                       <th className="px-4 py-2.5 font-bold">Membership</th>
@@ -584,30 +604,30 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                   </thead>
                   <tbody className="divide-y divide-[#E2E7E3]">
                     {deliveries.map((item) => (
-                      <tr key={item.id} className="hover:bg-[#FAFAF8]">
+                      <tr key={item.id} className="hover:bg-[#FAFAF8] dark:hover:bg-slate-800/60">
                         <td className="px-4 py-3">
-                          <div className="font-bold text-[#17201D]">{item.draw.drawNumber}</div>
-                          <div className="text-[11px] text-[#68736E]">{item.draw.lotteryName} · {item.triggerType}</div>
+                          <div className="font-bold text-[#17201D] dark:text-slate-100">{item.draw.drawNumber}</div>
+                          <div className="text-[11px] text-[#68736E] dark:text-slate-400">{item.draw.lotteryName} · {item.triggerType}</div>
                         </td>
                         <td className="px-4 py-3">
                           <button
                             type="button"
                             onClick={() => setSelectedMembershipId(item.membership.id)}
-                            className="font-semibold text-[#0B3B32] underline"
+                            className="font-semibold text-[#0B3B32] underline dark:text-emerald-300"
                           >
                             {item.membership.planCode} • {item.membership.status}
                           </button>
-                          <div className="text-[11px] text-[#68736E]">
+                          <div className="text-[11px] text-[#68736E] dark:text-slate-400">
                             {item.membership.eligibleNow ? 'Eligible' : `Ineligible (${item.membership.ineligibleReason})`}
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="font-bold text-[#17201D]">{item.status}</span>
+                          <span className="font-bold text-[#17201D] dark:text-slate-100">{item.status}</span>
                           {item.providerStatus && (
-                            <div className="text-[11px] text-[#68736E]">Meta: {item.providerStatus}</div>
+                            <div className="text-[11px] text-[#68736E] dark:text-slate-400">Meta: {item.providerStatus}</div>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-[#34423B]">
+                        <td className="px-4 py-3 font-mono text-[11px] text-[#34423B] dark:text-slate-300">
                           {item.providerMessageId ? item.providerMessageId.slice(0, 22) + (item.providerMessageId.length > 22 ? '…' : '') : '—'}
                         </td>
                         <td className="px-4 py-3">
@@ -628,13 +648,13 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                               disabled={retryingId === item.id}
                               onClick={() => handleSafeRetry(item.id)}
                               title={item.retryReason}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16845B] disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16845B] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                             >
                               <RotateCcw className="h-3 w-3" />
                               {retryingId === item.id ? 'Retrying…' : 'Safe retry'}
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#5F6B66]" title={item.retryReason}>
+                            <span className="text-[11px] text-[#5F6B66] dark:text-slate-400" title={item.retryReason}>
                               {item.providerMessageId ? 'Accepted by Meta' : item.retryReason}
                             </span>
                           )}
@@ -649,16 +669,16 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Razorpay Webhook Audit */}
-            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
-              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
+              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
                 Recent Razorpay Webhook Events ({webhookEvents.length})
               </div>
               {webhookEvents.length === 0 ? (
-                <p className="p-6 text-center text-xs text-[#68736E]">No Razorpay webhook events logged yet.</p>
+                <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No Razorpay webhook events logged yet.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                    <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-2.5 font-bold">Event</th>
                         <th className="px-4 py-2.5 font-bold">Subscription</th>
@@ -669,15 +689,15 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                       {webhookEvents.map((ev) => (
                         <tr key={ev.id}>
                           <td className="px-4 py-2.5">
-                            <div className="font-bold text-[#17201D]">{ev.eventType}</div>
-                            <div className="font-mono text-[10px] text-[#68736E]">{ev.eventId}</div>
+                            <div className="font-bold text-[#17201D] dark:text-slate-100">{ev.eventType}</div>
+                            <div className="font-mono text-[10px] text-[#68736E] dark:text-slate-400">{ev.eventId}</div>
                           </td>
-                          <td className="px-4 py-2.5 font-mono text-[11px] text-[#34423B]">
+                          <td className="px-4 py-2.5 font-mono text-[11px] text-[#34423B] dark:text-slate-300">
                             {ev.subscriptionId || ev.paymentId || '—'}
                           </td>
                           <td className="px-4 py-2.5">
-                            <span className="font-semibold text-[#17201D]">{ev.outcome || 'APPLIED'}</span>
-                            {ev.note && <div className="text-[11px] text-[#68736E]">{ev.note}</div>}
+                            <span className="font-semibold text-[#17201D] dark:text-slate-100">{ev.outcome || 'APPLIED'}</span>
+                            {ev.note && <div className="text-[11px] text-[#68736E] dark:text-slate-400">{ev.note}</div>}
                           </td>
                         </tr>
                       ))}
@@ -688,16 +708,16 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
             </div>
 
             {/* Admin Action Audit */}
-            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
-              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white dark:border-slate-800 dark:bg-slate-900/90">
+              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E] dark:border-slate-800 dark:text-slate-400">
                 Admin Action Audit Log ({recentAudits.length})
               </div>
               {recentAudits.length === 0 ? (
-                <p className="p-6 text-center text-xs text-[#68736E]">No admin WhatsApp actions recorded yet.</p>
+                <p className="p-6 text-center text-xs text-[#68736E] dark:text-slate-400">No admin WhatsApp actions recorded yet.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                    <thead className="bg-[#F7F7F4] text-[#5F6B66] dark:bg-slate-950/80 dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-2.5 font-bold">Action</th>
                         <th className="px-4 py-2.5 font-bold">Operator</th>
@@ -708,16 +728,16 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
                       {recentAudits.map((audit) => (
                         <tr key={audit.id}>
                           <td className="px-4 py-2.5">
-                            <div className="font-bold text-[#17201D]">{audit.actionType}</div>
-                            {audit.reason && <div className="text-[11px] text-[#68736E]">{audit.reason}</div>}
+                            <div className="font-bold text-[#17201D] dark:text-slate-100">{audit.actionType}</div>
+                            {audit.reason && <div className="text-[11px] text-[#68736E] dark:text-slate-400">{audit.reason}</div>}
                           </td>
-                          <td className="px-4 py-2.5 text-[11px] text-[#34423B]">
+                          <td className="px-4 py-2.5 text-[11px] text-[#34423B] dark:text-slate-300">
                             <div>{audit.initiatedBy}</div>
-                            <div className="text-[#68736E]">{formatDateTime(audit.createdAt)}</div>
+                            <div className="text-[#68736E] dark:text-slate-400">{formatDateTime(audit.createdAt)}</div>
                           </td>
                           <td className="px-4 py-2.5">
-                            <span className="font-semibold text-[#17201D]">{audit.outcome}</span>
-                            <div className="text-[11px] text-[#68736E]">
+                            <span className="font-semibold text-[#17201D] dark:text-slate-100">{audit.outcome}</span>
+                            <div className="text-[11px] text-[#68736E] dark:text-slate-400">
                               Sent: {audit.sentCount} · Skip: {audit.skippedCount} · Fail: {audit.failedCount}
                             </div>
                           </td>

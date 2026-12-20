@@ -4,9 +4,8 @@
  *
  * Deliberately *not* `BaseLayout`: the admin panel must not ship the public
  * chrome (navbar, footer, push-notification prompts) or the GA tag, and it must
- * never be indexed. Keeping it in a separate layout means a change to the public
- * header cannot accidentally add a marketing surface — or a measurement script —
- * to a page that renders unpublished draw data.
+ * never be indexed. Supports instant light/dark theme persistence via
+ * `kd_admin_theme` without touching public pages.
  */
 import '@/styles/globals.css';
 
@@ -14,9 +13,11 @@ interface Props {
   title: string;
   /** Shown under the wordmark. */
   subtitle?: string;
+  /** Hide the slim fallback header when the modern sidebar shell renders its own chrome. */
+  hideHeader?: boolean;
 }
 
-const { title, subtitle = 'Operator console' } = Astro.props;
+const { title, subtitle = 'Operator console', hideHeader = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -31,35 +32,81 @@ const { title, subtitle = 'Operator console' } = Astro.props;
     <link rel="icon" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <title>{title}</title>
+    <script is:inline>
+      (function () {
+        var STORAGE_KEY = 'kd_admin_theme';
+        function resolveTheme(mode) {
+          if (mode === 'dark' || mode === 'light') return mode;
+          return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        function applyTheme(mode) {
+          var resolved = resolveTheme(mode);
+          var root = document.documentElement;
+          root.classList.toggle('dark', resolved === 'dark');
+          root.style.colorScheme = resolved;
+          root.dataset.adminTheme = mode || 'light';
+          window.dispatchEvent(new CustomEvent('kd-admin-theme-change', { detail: { mode: mode || 'light', resolved: resolved } }));
+        }
+        var saved = null;
+        try { saved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+        applyTheme(saved === 'dark' || saved === 'light' || saved === 'system' ? saved : 'light');
+        window.__kdSetAdminTheme = function (mode) {
+          var next = mode === 'dark' || mode === 'light' || mode === 'system' ? mode : 'light';
+          try { localStorage.setItem(STORAGE_KEY, next); } catch (_) {}
+          applyTheme(next);
+        };
+      })();
+    </script>
   </head>
-  <body class="min-h-screen bg-[#F7F7F4] text-[#17201D] font-sans antialiased">
-    <header class="bg-[#10201D] text-white">
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <a href="/admin" class="flex items-center gap-2.5">
-          <img src="/logo.svg" alt="KeralaDraws" width="32" height="32" class="h-8 w-8 rounded-lg bg-white/10 p-0.5" />
-          <span class="leading-tight">
-            <span class="block text-sm font-extrabold tracking-tight">KeralaDraws</span>
-            <span class="block text-[10px] font-bold uppercase tracking-widest text-[#C8A45D]">
-              {subtitle}
-            </span>
-          </span>
-        </a>
-        <slot name="actions" />
-      </div>
-    </header>
+  <body class="min-h-screen bg-[#F4F7F5] text-[#17201D] font-sans antialiased transition-colors duration-200 dark:bg-[#0B1210] dark:text-[#ECF3EE]">
+    {
+      !hideHeader && (
+        <header class="border-b border-[#1E3A32] bg-[#0B251F] text-white dark:border-[#1E3029] dark:bg-[#0D1814]">
+          <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <a href="/admin" class="flex items-center gap-2.5">
+              <img src="/logo.svg" alt="KeralaDraws" width="32" height="32" class="h-8 w-8 rounded-lg bg-white/10 p-0.5" />
+              <span class="leading-tight">
+                <span class="block text-sm font-extrabold tracking-tight">KeralaDraws</span>
+                <span class="block text-[10px] font-bold uppercase tracking-widest text-[#C8A45D]">
+                  {subtitle}
+                </span>
+              </span>
+            </a>
+            <div class="flex items-center gap-2.5">
+              <button
+                type="button"
+                id="admin-header-theme-toggle"
+                aria-label="Toggle dark mode"
+                class="rounded-lg border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white/90 transition-colors hover:bg-white/10"
+              >
+                Dark mode
+              </button>
+              <slot name="actions" />
+            </div>
+          </div>
+        </header>
+      )
+    }
 
-    <main class="min-h-[calc(100vh-4rem)]">
+    <main class={hideHeader ? 'min-h-screen' : 'min-h-[calc(100vh-4rem)]'}>
       <slot />
     </main>
 
     <script>
-      /**
-       * Sign out through `fetch` so it works even when a webview or proxy does
-       * not forward a navigational POST's `Origin` header (Astro's built-in
-       * cross-site form guard rejects those with 403). The endpoint is POST-only
-       * and clears the cookie server-side; the native form remains the fallback
-       * for a failed request.
-       */
+      const themeBtn = document.querySelector<HTMLButtonElement>('#admin-header-theme-toggle');
+      const syncThemeLabel = () => {
+        if (!themeBtn) return;
+        const isDark = document.documentElement.classList.contains('dark');
+        themeBtn.textContent = isDark ? 'Light mode' : 'Dark mode';
+      };
+      syncThemeLabel();
+      themeBtn?.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        (window as unknown as { __kdSetAdminTheme?: (m: string) => void }).__kdSetAdminTheme?.(isDark ? 'light' : 'dark');
+        syncThemeLabel();
+      });
+      window.addEventListener('kd-admin-theme-change', syncThemeLabel);
+
       const form = document.querySelector<HTMLFormElement>('form[action="/api/admin/logout"]');
       if (form) {
         form.addEventListener('submit', async (event) => {

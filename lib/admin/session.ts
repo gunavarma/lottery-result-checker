@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { requirePrivileged, timingSafeEqualStr } from '@/lib/security/auth';
+import { getServerEnv } from '@/lib/server-env';
 import { isProductionBuild } from '@/lib/runtime-env';
 
 /**
@@ -76,9 +77,9 @@ const sha256 = (value: string): string =>
   crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 
 export function getAdminConfig(): AdminConfig {
-  const username = (process.env.ADMIN_USERNAME?.trim() || 'admin').toLowerCase();
-  const plain = process.env.ADMIN_PASSWORD?.trim() || '';
-  const hashed = (process.env.ADMIN_PASSWORD_SHA256?.trim() || '').toLowerCase();
+  const username = (getServerEnv('ADMIN_USERNAME') || 'admin').toLowerCase();
+  const plain = getServerEnv('ADMIN_PASSWORD') || '';
+  const hashed = (getServerEnv('ADMIN_PASSWORD_SHA256') || '').toLowerCase();
   const isProduction = isProductionBuild();
 
   if (hashed) {
@@ -156,15 +157,142 @@ export function verifyAdminCredentials(
   } else if (config.devFallback) {
     passwordOk = timingSafeEqualStr(password, DEV_PASSWORD);
   } else {
-    const hashed = (process.env.ADMIN_PASSWORD_SHA256?.trim() || '').toLowerCase();
+    const hashed = (getServerEnv('ADMIN_PASSWORD_SHA256') || '').toLowerCase();
     if (hashed) {
       passwordOk = timingSafeEqualStr(sha256(password), hashed);
     } else {
-      passwordOk = timingSafeEqualStr(password, process.env.ADMIN_PASSWORD?.trim() || '');
+      passwordOk = timingSafeEqualStr(password, getServerEnv('ADMIN_PASSWORD') || '');
     }
   }
 
   return userOk && passwordOk;
+}
+
+const ADMIN_PASSWORD_SCOPE = 'admin_password';
+const PBKDF2_ITERATIONS = 120_000;
+const STORED_PASSWORD_CACHE_TTL_MS = 15_000;
+
+type StoredPasswordRecord = {
+  hash: string;
+  rotatedAt: Date;
+};
+
+let storedPasswordCache: { value: StoredPasswordRecord | null; expiresAt: number } | null = null;
+let inMemoryPasswordRotatedAtMs = 0;
+
+export function clearAdminPasswordCache(): void {
+  storedPasswordCache = null;
+  inMemoryPasswordRotatedAtMs = 0;
+}
+
+export function hashAdminPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.pbkdf2Sync(password, Buffer.from(salt, 'hex'), PBKDF2_ITERATIONS, 32, 'sha256').toString('hex');
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${salt}$${derived}`;
+}
+
+export function verifyAdminPasswordHash(password: string, storedHash: string): boolean {
+  if (!password || !storedHash) return false;
+  if (storedHash.startsWith('pbkdf2$')) {
+    const parts = storedHash.split('$');
+    if (parts.length !== 4) return false;
+    const iterations = Number(parts[1]);
+    const saltHex = parts[2];
+    const expectedHex = parts[3];
+    if (!Number.isFinite(iterations) || iterations < 10_000 || !/^[0-9a-f]{32}$/i.test(saltHex) || !/^[0-9a-f]{64}$/i.test(expectedHex)) {
+      return false;
+    }
+    const derivedHex = crypto
+      .pbkdf2Sync(password, Buffer.from(saltHex, 'hex'), iterations, 32, 'sha256')
+      .toString('hex');
+    return timingSafeEqualStr(derivedHex, expectedHex.toLowerCase());
+  }
+  if (SHA256_HEX.test(storedHash.toLowerCase())) {
+    return timingSafeEqualStr(sha256(password), storedHash.toLowerCase());
+  }
+  return false;
+}
+
+async function shouldQueryPasswordStore(): Promise<boolean> {
+  if (typeof process === 'undefined' || process.env.VITEST !== 'true') {
+    return true;
+  }
+  if (process.env.ADMIN_PASSWORD_DB_IN_TEST === 'true') {
+    return true;
+  }
+  try {
+    const { prisma } = await import('@/lib/prisma');
+    const findUniqueFn = (prisma as unknown as { automationCredential?: { findUnique?: unknown } }).automationCredential?.findUnique;
+    return typeof findUniqueFn === 'function' && 'mock' in (findUniqueFn as object);
+  } catch {
+    return false;
+  }
+}
+
+export async function getStoredAdminPasswordRecord(now: number = Date.now()): Promise<StoredPasswordRecord | null> {
+  if (storedPasswordCache && storedPasswordCache.expiresAt > now) {
+    return storedPasswordCache.value;
+  }
+  if (!(await shouldQueryPasswordStore())) {
+    return null;
+  }
+
+  try {
+    const { prisma } = await import('@/lib/prisma');
+    const row = await prisma.automationCredential.findUnique({
+      where: { scope: ADMIN_PASSWORD_SCOPE },
+      select: { hash: true, rotatedAt: true },
+    });
+    const value = row ? { hash: row.hash, rotatedAt: row.rotatedAt } : null;
+    storedPasswordCache = { value, expiresAt: now + STORED_PASSWORD_CACHE_TTL_MS };
+    return value;
+  } catch (error) {
+    console.warn('[Admin] Could not read rotated admin password record:', (error as Error)?.message || error);
+    storedPasswordCache = { value: null, expiresAt: now + 5_000 };
+    return null;
+  }
+}
+
+export interface EffectiveAdminConfig extends AdminConfig {
+  customPasswordSet: boolean;
+  passwordRotatedAt: string | null;
+  loginAvailable: boolean;
+}
+
+export async function getEffectiveAdminConfig(): Promise<EffectiveAdminConfig> {
+  const envConfig = getAdminConfig();
+  const stored = await getStoredAdminPasswordRecord();
+  const customPasswordSet = Boolean(stored);
+  return {
+    ...envConfig,
+    customPasswordSet,
+    passwordRotatedAt: stored?.rotatedAt ? stored.rotatedAt.toISOString() : null,
+    loginAvailable: envConfig.configured || envConfig.devFallback || customPasswordSet,
+  };
+}
+
+export async function verifyAdminCredentialsAsync(
+  username: string | null | undefined,
+  password: string | null | undefined,
+): Promise<boolean> {
+  const envConfig = getAdminConfig();
+  const stored = await getStoredAdminPasswordRecord();
+  if (!stored) {
+    return verifyAdminCredentials(username, password);
+  }
+
+  const presentedUser = (username ?? '').trim().toLowerCase();
+  const userOk = timingSafeEqualStr(presentedUser, envConfig.username);
+  const passwordOk = Boolean(password && verifyAdminPasswordHash(password, stored.hash));
+  return userOk && passwordOk;
+}
+
+function getSessionIssuedAtMs(token: string | null | undefined): number | null {
+  if (!token) return null;
+  const expiresAtRaw = token.split('.')[0];
+  const expiresAt = Number(expiresAtRaw);
+  if (!Number.isFinite(expiresAt)) return null;
+  return expiresAt - SESSION_TTL_MS;
 }
 
 /**
@@ -175,7 +303,7 @@ export function verifyAdminCredentials(
  * behaviour an operator expects from "change the password".
  */
 function sessionSecret(): string {
-  const explicit = process.env.ADMIN_SESSION_SECRET?.trim();
+  const explicit = getServerEnv('ADMIN_SESSION_SECRET');
   if (explicit) return explicit;
 
   const config = getAdminConfig();
@@ -279,7 +407,30 @@ export function readSessionFromRequest(request: Request): string | null {
 
 /** True when the request carries a valid, unexpired admin session cookie. */
 export function isAdminSession(request: Request): boolean {
-  return verifySessionToken(readSessionFromRequest(request));
+  const token = readSessionFromRequest(request);
+  if (!verifySessionToken(token)) return false;
+  if (inMemoryPasswordRotatedAtMs > 0) {
+    const issuedAt = getSessionIssuedAtMs(token);
+    if (issuedAt === null || issuedAt < inMemoryPasswordRotatedAtMs) return false;
+  }
+  return true;
+}
+
+/**
+ * Async session check that also honors database-persisted admin password
+ * rotations across serverless isolates.
+ */
+export async function isAdminSessionAsync(request: Request): Promise<boolean> {
+  if (!isAdminSession(request)) return false;
+  const token = readSessionFromRequest(request);
+  const stored = await getStoredAdminPasswordRecord();
+  if (stored?.rotatedAt) {
+    const issuedAt = getSessionIssuedAtMs(token);
+    if (issuedAt === null || issuedAt < stored.rotatedAt.getTime()) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function getAdminActorLabel(request: Request): string {
@@ -370,7 +521,7 @@ export function clientKey(request: Request): string {
  * Returns a ready-to-return `Response` when the caller may not proceed.
  */
 export async function requireAdminApi(request: Request): Promise<Response | null> {
-  if (isAdminSession(request)) {
+  if (await isAdminSessionAsync(request)) {
     // Mutations additionally require a same-origin caller.
     if (request.method !== 'GET' && request.method !== 'HEAD' && !isSameOriginRequest(request)) {
       return Response.json(
@@ -394,7 +545,7 @@ export async function requireAdminApi(request: Request): Promise<Response | null
 }
 
 export function adminSessionCookie(
-  options: { maxAgeSeconds?: number; secure?: boolean } = {}
+  options: { maxAgeSeconds?: number; secure?: boolean; now?: number } = {}
 ): {
   name: string;
   value: string;
@@ -409,7 +560,7 @@ export function adminSessionCookie(
   const maxAgeSeconds = options.maxAgeSeconds ?? SESSION_TTL_MS / 1000;
   return {
     name: ADMIN_SESSION_COOKIE,
-    value: createSessionToken(),
+    value: createSessionToken(options.now),
     options: {
       httpOnly: true,
       sameSite: 'strict',
@@ -418,6 +569,79 @@ export function adminSessionCookie(
       maxAge: maxAgeSeconds,
     },
   };
+}
+
+export async function rotateAdminPassword(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+  currentToken?: string | null;
+}): Promise<{ ok: true; rotatedAt: Date; sessionIssuedAtMs: number } | { ok: false; status: number; error: string }> {
+  const envConfig = getAdminConfig();
+  if (!input.currentPassword) {
+    return { ok: false, status: 400, error: 'Enter your current password.' };
+  }
+  if (!input.newPassword || input.newPassword.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    return {
+      ok: false,
+      status: 400,
+      error: `New password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters long.`,
+    };
+  }
+  if (input.newPassword !== input.confirmPassword) {
+    return { ok: false, status: 400, error: 'New password and confirmation do not match.' };
+  }
+  if (input.newPassword === input.currentPassword) {
+    return { ok: false, status: 400, error: 'Choose a new password different from the current password.' };
+  }
+
+  const verified = await verifyAdminCredentialsAsync(envConfig.username, input.currentPassword);
+  if (!verified) {
+    return { ok: false, status: 403, error: 'Current password is incorrect.' };
+  }
+
+  const nowMs = Date.now();
+  const rotatedAt = new Date(nowMs);
+  const hash = hashAdminPassword(input.newPassword);
+
+  const { prisma } = await import('@/lib/prisma');
+  await prisma.automationCredential.upsert({
+    where: { scope: ADMIN_PASSWORD_SCOPE },
+    update: { hash, rotatedAt },
+    create: { scope: ADMIN_PASSWORD_SCOPE, hash, rotatedAt },
+  });
+
+  if (input.currentToken) {
+    revokeSessionToken(input.currentToken, nowMs);
+  }
+  inMemoryPasswordRotatedAtMs = nowMs;
+  storedPasswordCache = { value: { hash, rotatedAt }, expiresAt: nowMs + STORED_PASSWORD_CACHE_TTL_MS };
+
+  return { ok: true, rotatedAt, sessionIssuedAtMs: nowMs + 50 };
+}
+
+export async function resetAdminPasswordToEnv(
+  currentToken?: string | null,
+): Promise<{ ok: true; rotatedAt: Date; sessionIssuedAtMs: number } | { ok: false; status: number; error: string }> {
+  const envConfig = getAdminConfig();
+  if (!envConfig.configured && !envConfig.devFallback) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'Cannot reset to environment password because ADMIN_PASSWORD is not configured in deployment secrets.',
+    };
+  }
+  const nowMs = Date.now();
+  const rotatedAt = new Date(nowMs);
+  const { prisma } = await import('@/lib/prisma');
+  await prisma.automationCredential.deleteMany({ where: { scope: ADMIN_PASSWORD_SCOPE } });
+
+  if (currentToken) {
+    revokeSessionToken(currentToken, nowMs);
+  }
+  inMemoryPasswordRotatedAtMs = nowMs;
+  storedPasswordCache = { value: null, expiresAt: nowMs + STORED_PASSWORD_CACHE_TTL_MS };
+  return { ok: true, rotatedAt, sessionIssuedAtMs: nowMs + 50 };
 }
 
 /**

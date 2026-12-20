@@ -3,7 +3,7 @@ import { env as cloudflareEnv } from 'cloudflare:workers';
 import { promisify } from 'node:util';
 import { gzip as gzipCb, brotliCompress as brotliCb, constants } from 'node:zlib';
 import { startBackgroundScheduler } from '@/lib/scheduler';
-import { isAdminSession } from '@/lib/admin/session';
+import { isAdminSessionAsync } from '@/lib/admin/session';
 import { withRequestPrisma } from '@/lib/prisma';
 
 const gzip = promisify(gzipCb);
@@ -44,7 +44,7 @@ function needsAdminSession(pathname: string): boolean {
 }
 
 export const onRequest = defineMiddleware(async (_ctx, next) => {
-  if (needsAdminSession(_ctx.url.pathname) && !isAdminSession(_ctx.request)) {
+  if (needsAdminSession(_ctx.url.pathname) && !(await isAdminSessionAsync(_ctx.request))) {
     const next = `${_ctx.url.pathname}${_ctx.url.search}`;
     return new Response(null, {
       status: 302,

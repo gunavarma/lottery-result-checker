@@ -2,11 +2,11 @@ import type { APIRoute } from 'astro';
 import {
   adminSessionCookie,
   clientKey,
-  getAdminConfig,
+  getEffectiveAdminConfig,
   isSameOriginRequest,
   isSecureRequest,
   registerLoginAttempt,
-  verifyAdminCredentials,
+  verifyAdminCredentialsAsync,
 } from '@/lib/admin/session';
 
 /**
@@ -42,10 +42,10 @@ function redirect(location: string, headers: Record<string, string> = {}): Respo
 }
 
 export const POST: APIRoute = async ({ request, cookies }) => {
-  const config = getAdminConfig();
+  const config = await getEffectiveAdminConfig();
   const url = new URL(request.url);
 
-  if (!config.configured && !config.devFallback) {
+  if (!config.loginAvailable) {
     // Distinguish "not set" from "set but rejected", so the operator knows
     // which one to fix.
     if (config.problem === 'weak-password') {
@@ -92,7 +92,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
-  if (!verifyAdminCredentials(username, password)) {
+  if (!(await verifyAdminCredentialsAsync(username, password))) {
     return redirect(`/admin/login?error=invalid&next=${encodeURIComponent(target)}`);
   }
 

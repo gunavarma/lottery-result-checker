@@ -12,17 +12,17 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { setNoStoreHeaders } from '../../lib/cache-headers';
 import {
-  getAdminConfig,
-  isAdminSession,
+  getEffectiveAdminConfig,
+  isAdminSessionAsync,
   MIN_ADMIN_PASSWORD_LENGTH,
 } from '@/lib/admin/session';
 import { isProductionBuild } from '@/lib/runtime-env';
 
 setNoStoreHeaders(Astro);
 
-const config = getAdminConfig();
+const config = await getEffectiveAdminConfig();
 const isProduction = isProductionBuild();
-const loginAvailable = config.configured || config.devFallback;
+const loginAvailable = config.loginAvailable;
 
 if (!loginAvailable) {
   Astro.response.status = 503;
@@ -38,7 +38,7 @@ const next =
     ? rawNext
     : '/admin';
 
-if (loginAvailable && isAdminSession(Astro.request)) {
+if (loginAvailable && (await isAdminSessionAsync(Astro.request))) {
   return Astro.redirect(next, 302);
 }
 
@@ -56,9 +56,9 @@ const errors: Record<string, string> = {
 
 <AdminLayout title="Admin sign-in — KeralaDraws" subtitle="Operator console">
   <div class="mx-auto flex max-w-md flex-col justify-center px-4 py-10 sm:py-16">
-    <div class="rounded-2xl border border-[#E2E7E3] bg-white p-6 shadow-sm sm:p-8">
-      <h1 class="text-xl font-extrabold tracking-tight text-[#17201D]">Admin sign-in</h1>
-      <p class="mt-1 text-xs text-[#5F6B66]">
+    <div class="rounded-2xl border border-[#E2E7E3] bg-white p-6 shadow-sm transition-colors sm:p-8 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/30">
+      <h1 class="text-xl font-extrabold tracking-tight text-[#17201D] dark:text-slate-100">Admin sign-in</h1>
+      <p class="mt-1 text-xs text-[#5F6B66] dark:text-slate-400">
         Restricted area for result publishing. Every request needs a valid session.
       </p>
 
@@ -66,7 +66,7 @@ const errors: Record<string, string> = {
         errorCode && errors[errorCode] && (
           <div
             role="alert"
-            class="mt-4 rounded-xl border border-[#F2CE8A] bg-[#FFF8E8] px-3 py-2.5 text-xs font-semibold text-[#7C3F06]"
+            class="mt-4 rounded-xl border border-[#F2CE8A] bg-[#FFF8E8] px-3 py-2.5 text-xs font-semibold text-[#7C3F06] dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300"
           >
             {errors[errorCode]}
           </div>
@@ -77,7 +77,7 @@ const errors: Record<string, string> = {
         loggedOut && !errorCode && (
           <div
             role="status"
-            class="mt-4 rounded-xl border border-[#BFE3CC] bg-[#EFF8F1] px-3 py-2.5 text-xs font-semibold text-[#0B3B32]"
+            class="mt-4 rounded-xl border border-[#BFE3CC] bg-[#EFF8F1] px-3 py-2.5 text-xs font-semibold text-[#0B3B32] dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
           >
             You have been signed out.
           </div>
@@ -86,26 +86,26 @@ const errors: Record<string, string> = {
 
       {
         !loginAvailable ? (
-          <div class="mt-4 rounded-xl border border-[#E2E7E3] bg-[#FAFAF7] px-3 py-3 text-xs leading-relaxed text-[#5F6B66]">
+          <div class="mt-4 rounded-xl border border-[#E2E7E3] bg-[#FAFAF7] px-3 py-3 text-xs leading-relaxed text-[#5F6B66] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             {
               config.problem === 'weak-password' ? (
                 <>
-                  The configured <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px]">ADMIN_PASSWORD</code>
+                  The configured <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800 dark:text-slate-200">ADMIN_PASSWORD</code>
                   is shorter than {MIN_ADMIN_PASSWORD_LENGTH} characters, so it was rejected. Set a longer
                   password and restart the server. A short password is not accepted even in development.
                 </>
               ) : config.problem === 'malformed-hash' ? (
                 <>
-                  The configured <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px]">ADMIN_PASSWORD_SHA256</code>
+                  The configured <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800 dark:text-slate-200">ADMIN_PASSWORD_SHA256</code>
                   is not a 64-character hex SHA-256 digest, so it could never match. Fix the value and
                   restart the server.
                 </>
               ) : (
                 <>
                   This deployment has no admin credential. Set
-                  <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px]">ADMIN_PASSWORD</code>
+                  <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800 dark:text-slate-200">ADMIN_PASSWORD</code>
                   (at least {MIN_ADMIN_PASSWORD_LENGTH} characters) or
-                  <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px]">ADMIN_PASSWORD_SHA256</code>
+                  <code class="mx-1 rounded bg-[#F1F4F2] px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800 dark:text-slate-200">ADMIN_PASSWORD_SHA256</code>
                   in the environment, then redeploy. Login stays disabled until then &mdash; it never falls
                   back to a default in production.
                 </>
@@ -119,7 +119,7 @@ const errors: Record<string, string> = {
             <div>
               <label
                 for="admin-username"
-                class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#5F6B66]"
+                class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#5F6B66] dark:text-slate-400"
               >
                 Username
               </label>
@@ -132,14 +132,14 @@ const errors: Record<string, string> = {
                 spellcheck="false"
                 required
                 value="admin"
-                class="w-full rounded-xl border border-[#E2E7E3] bg-[#FAFAF7] px-3 py-2.5 text-sm font-semibold text-[#17201D] focus:border-[#0B3B32] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32]/20"
+                class="w-full rounded-xl border border-[#E2E7E3] bg-[#FAFAF7] px-3 py-2.5 text-sm font-semibold text-[#17201D] focus:border-[#0B3B32] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32]/20 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-950 dark:focus:ring-emerald-500/20"
               />
             </div>
 
             <div>
               <label
                 for="admin-password"
-                class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#5F6B66]"
+                class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#5F6B66] dark:text-slate-400"
               >
                 Password
               </label>
@@ -150,13 +150,13 @@ const errors: Record<string, string> = {
                 autocomplete="current-password"
                 required
                 autofocus
-                class="w-full rounded-xl border border-[#E2E7E3] bg-[#FAFAF7] px-3 py-2.5 text-sm font-semibold text-[#17201D] focus:border-[#0B3B32] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32]/20"
+                class="w-full rounded-xl border border-[#E2E7E3] bg-[#FAFAF7] px-3 py-2.5 text-sm font-semibold text-[#17201D] focus:border-[#0B3B32] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B32]/20 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-950 dark:focus:ring-emerald-500/20"
               />
             </div>
 
             <button
               type="submit"
-              class="w-full rounded-xl bg-[#0B3B32] px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#084835]"
+              class="w-full rounded-xl bg-[#0B3B32] px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#084835] dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               Sign in
             </button>
@@ -165,9 +165,9 @@ const errors: Record<string, string> = {
       }
 
       {
-        config.devFallback && (
-          <p class="mt-4 rounded-xl border border-dashed border-[#E2E7E3] bg-[#FAFAF7] px-3 py-2 text-[11px] leading-relaxed text-[#5F6B66]">
-            <strong class="font-bold text-[#17201D]">Development only:</strong> no admin credential is
+        config.devFallback && !config.customPasswordSet && (
+          <p class="mt-4 rounded-xl border border-dashed border-[#E2E7E3] bg-[#FAFAF7] px-3 py-2 text-[11px] leading-relaxed text-[#5F6B66] dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-400">
+            <strong class="font-bold text-[#17201D] dark:text-slate-200">Development only:</strong> no admin credential is
             configured, so the local fallback is username <code class="font-mono">admin</code>,
             password <code class="font-mono">admin</code>. Set
             <code class="mx-1 font-mono">ADMIN_PASSWORD</code> to replace it. This fallback only exists
@@ -187,8 +187,8 @@ const errors: Record<string, string> = {
       }
     </div>
 
-    <p class="mt-4 text-center text-[11px] text-[#95A09B]">
-      <a href="/" class="font-semibold text-[#0B5D45] hover:underline">Back to the public site</a>
+    <p class="mt-4 text-center text-[11px] text-[#95A09B] dark:text-slate-500">
+      <a href="/" class="font-semibold text-[#0B5D45] hover:underline dark:text-emerald-400">Back to the public site</a>
     </p>
   </div>
 </AdminLayout>
