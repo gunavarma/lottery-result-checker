@@ -7,6 +7,7 @@ import {
   verifyRazorpayWebhookSignatureDetailed,
 } from '@/lib/razorpay';
 import { syncWhatsappConsentOnPaidActivation } from '@/lib/whatsapp/membership';
+import { recordWebhookHealth } from '@/lib/whatsapp/webhook-health';
 
 export type RazorpayWebhookPayload = {
   event?: string;
@@ -16,14 +17,25 @@ export type RazorpayWebhookPayload = {
       entity?: {
         id?: string;
         status?: string;
+        customer_id?: string | null;
         current_start?: number | null;
         current_end?: number | null;
+        charge_at?: number | null;
+      };
+    };
+    customer?: {
+      entity?: {
+        id?: string;
+        name?: string | null;
+        email?: string | null;
       };
     };
     payment?: {
       entity?: {
         id?: string;
         subscription_id?: string;
+        customer_id?: string | null;
+        email?: string | null;
         status?: string;
         amount?: number | null;
         amount_refunded?: number | null;
@@ -87,10 +99,26 @@ function minDate(left: Date | null, right: Date | null): Date | null {
   return left.getTime() <= right.getTime() ? left : right;
 }
 
+function cleanOptionalName(value?: string | null): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.replace(/\s+/g, ' ').trim();
+  if (!trimmed || trimmed.length > 120) return null;
+  return trimmed;
+}
+
+function cleanOptionalEmail(value?: string | null): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed || trimmed.length > 254) return null;
+  // Razorpay sometimes populates a synthetic void@razorpay.com when no email was entered.
+  if (trimmed === 'void@razorpay.com') return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? trimmed : null;
+}
+
 async function fetchAuthoritativeSubscription(
   subscriptionId: string,
   planCode: string,
-): Promise<{ status?: string; current_start?: number | null; current_end?: number | null } | null> {
+): Promise<{ status?: string; customer_id?: string | null; current_start?: number | null; current_end?: number | null; charge_at?: number | null } | null> {
   const credentials = planCode === 'live_test' ? getRazorpayLiveCredentials() : getRazorpayCredentials();
   if (!credentials.key_id || !credentials.key_secret) return null;
 
@@ -98,8 +126,10 @@ async function fetchAuthoritativeSubscription(
     return await razorpayApiRequest<{
       id: string;
       status?: string;
+      customer_id?: string | null;
       current_start?: number | null;
       current_end?: number | null;
+      charge_at?: number | null;
     }>(`subscriptions/${encodeURIComponent(subscriptionId)}`, 'GET', undefined, credentials);
   } catch (error: any) {
     console.warn('[Razorpay webhook] Could not fetch subscription fallback from Razorpay API.', {
@@ -107,6 +137,25 @@ async function fetchAuthoritativeSubscription(
       statusCode: error?.statusCode || null,
       message: error?.message || 'unknown error',
     });
+    return null;
+  }
+}
+
+async function fetchAuthoritativeCustomer(
+  customerId: string,
+  planCode: string,
+): Promise<{ name?: string | null; email?: string | null } | null> {
+  const credentials = planCode === 'live_test' ? getRazorpayLiveCredentials() : getRazorpayCredentials();
+  if (!credentials.key_id || !credentials.key_secret) return null;
+
+  try {
+    return await razorpayApiRequest<{ name?: string | null; email?: string | null }>(
+      `customers/${encodeURIComponent(customerId)}`,
+      'GET',
+      undefined,
+      credentials,
+    );
+  } catch {
     return null;
   }
 }
@@ -139,6 +188,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
       hasSignature: Boolean(signature),
       hasEventId: Boolean(eventId),
     });
+    await recordWebhookHealth('RAZORPAY', { success: false, errorMessage: 'Invalid or missing webhook signature.' });
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -146,12 +196,14 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
   try {
     payload = JSON.parse(rawBody) as RazorpayWebhookPayload;
   } catch {
+    await recordWebhookHealth('RAZORPAY', { success: false, errorMessage: 'Invalid JSON payload.' });
     return new Response('Invalid payload', { status: 400 });
   }
 
   const eventType = payload.event || 'unknown';
   const eventCreatedAt = fromUnix(payload.created_at);
   const subscription = payload.payload?.subscription?.entity;
+  const customerEntity = payload.payload?.customer?.entity;
   const payment = payload.payload?.payment?.entity;
   const refund = payload.payload?.refund?.entity;
   const dispute = payload.payload?.dispute?.entity;
@@ -217,12 +269,31 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
     }
 
     // If activation/charge omits period end, try fetching authoritative state from Razorpay API.
-    let fallbackSub: { status?: string; current_start?: number | null; current_end?: number | null } | null = null;
+    let fallbackSub: { status?: string; customer_id?: string | null; current_start?: number | null; current_end?: number | null; charge_at?: number | null } | null = null;
     if (
       (eventType === 'subscription.activated' || eventType === 'subscription.charged' || eventType === 'subscription.resumed') &&
       !fromUnix(subscription?.current_end)
     ) {
       fallbackSub = await fetchAuthoritativeSubscription(target.razorpaySubscriptionId, target.planCode);
+    }
+
+    const razorpayCustomerId =
+      subscription?.customer_id ||
+      fallbackSub?.customer_id ||
+      payment?.customer_id ||
+      customerEntity?.id ||
+      null;
+    let verifiedName = cleanOptionalName(customerEntity?.name);
+    let verifiedEmail = cleanOptionalEmail(customerEntity?.email) || cleanOptionalEmail(payment?.email);
+
+    if (
+      razorpayCustomerId &&
+      (!verifiedName || !verifiedEmail) &&
+      (eventType === 'subscription.activated' || eventType === 'subscription.charged')
+    ) {
+      const customerRecord = await fetchAuthoritativeCustomer(razorpayCustomerId, target.planCode);
+      if (!verifiedName) verifiedName = cleanOptionalName(customerRecord?.name);
+      if (!verifiedEmail) verifiedEmail = cleanOptionalEmail(customerRecord?.email);
     }
 
     let activationSyncPayload: {
@@ -423,14 +494,22 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
             });
           }
 
+          const rawChargeAt = fromUnix(subscription?.charge_at) || fromUnix(fallbackSub?.charge_at) || null;
+          const reliableNextBilling =
+            rawChargeAt && rawChargeAt > webhookReceivedAt ? rawChargeAt : null;
+
           await tx.razorpayMembership.update({
             where: { id: membership.id },
             data: {
               status: 'ACTIVE',
               latestPaymentId: paymentId || membership.latestPaymentId,
               lastPaymentStatus: rawPaymentStatus || 'captured',
+              razorpayCustomerId: razorpayCustomerId || membership.razorpayCustomerId,
+              customerName: verifiedName || membership.customerName,
+              customerEmail: verifiedEmail || membership.customerEmail,
               currentPeriodStart: minDate(membership.currentPeriodStart, incomingStart) || incomingStart || membership.currentPeriodStart,
               currentPeriodEnd: effectiveEnd,
+              nextBillingAt: reliableNextBilling,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
               lastEventType: eventType,
@@ -480,6 +559,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
               status: 'PENDING',
               latestPaymentId: paymentId || membership.latestPaymentId,
               lastPaymentStatus: payment?.status?.toLowerCase() || 'failed',
+              nextBillingAt: null,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
               lastEventType: eventType,
@@ -503,6 +583,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
               status: 'HALTED',
               latestPaymentId: paymentId || membership.latestPaymentId,
               lastPaymentStatus: 'failed',
+              nextBillingAt: null,
               haltedAt: eventCreatedAt || webhookReceivedAt,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
@@ -564,6 +645,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
             where: { id: membership.id },
             data: {
               status: 'PAUSED',
+              nextBillingAt: null,
               pausedAt: eventCreatedAt || webhookReceivedAt,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
@@ -586,6 +668,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
             where: { id: membership.id },
             data: {
               status: 'CANCELLED',
+              nextBillingAt: null,
               cancelledAt: eventCreatedAt || webhookReceivedAt,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
@@ -608,6 +691,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
             where: { id: membership.id },
             data: {
               status: 'COMPLETED',
+              nextBillingAt: null,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
               lastEventType: eventType,
@@ -629,6 +713,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
             where: { id: membership.id },
             data: {
               status: 'EXPIRED',
+              nextBillingAt: null,
               expiredAt: eventCreatedAt || webhookReceivedAt,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
@@ -671,6 +756,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
               data: {
                 status: 'REFUNDED',
                 lastPaymentStatus: 'refunded',
+                nextBillingAt: null,
                 refundedAt: eventCreatedAt || webhookReceivedAt,
                 lastWebhookAt: webhookReceivedAt,
                 lastEventAt: nextLastEventAt,
@@ -734,6 +820,7 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
             data: {
               status: 'DISPUTED',
               lastPaymentStatus: 'disputed',
+              nextBillingAt: null,
               disputedAt: eventCreatedAt || webhookReceivedAt,
               lastWebhookAt: webhookReceivedAt,
               lastEventAt: nextLastEventAt,
@@ -794,14 +881,23 @@ export async function processRazorpayWebhookRequest(request: Request): Promise<R
       await syncWhatsappConsentOnPaidActivation(activationSyncPayload);
     }
 
+    await recordWebhookHealth('RAZORPAY', { success: true, eventType });
     return new Response('Accepted', { status: 200 });
   } catch (error: any) {
     // Razorpay retries a webhook if the same event id has already been stored.
-    if (error?.code === 'P2002') return new Response('Accepted', { status: 200 });
+    if (error?.code === 'P2002') {
+      await recordWebhookHealth('RAZORPAY', { success: true, eventType });
+      return new Response('Accepted', { status: 200 });
+    }
     console.error('[Razorpay webhook] Subscription event could not be stored.', {
       eventId,
       eventType,
       message: error?.message || 'unknown error',
+    });
+    await recordWebhookHealth('RAZORPAY', {
+      success: false,
+      eventType,
+      errorMessage: error?.message || 'Could not process event',
     });
     return new Response('Could not process event', { status: 500 });
   }

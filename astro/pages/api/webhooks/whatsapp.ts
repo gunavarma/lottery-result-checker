@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { prisma } from '@/lib/prisma';
 import { getServerEnv } from '@/lib/server-env';
-import { optOutWhatsAppByPhoneHash } from '@/lib/whatsapp/membership';
+import { optOutWhatsAppByPhoneHash, recordWhatsappConsentEvent } from '@/lib/whatsapp/membership';
+import { recordWebhookHealth } from '@/lib/whatsapp/webhook-health';
 import { applyMetaMessageStatusUpdate, type MetaStatusUpdate } from '@/lib/whatsapp/result-template';
 import {
   encryptWhatsAppPhone,
@@ -59,14 +60,14 @@ async function processWhatsAppMessage(message: WhatsAppMessage, dataKey: string)
   const deleteCommands = new Set(['DELETE DATA', 'ERASE DATA', 'DELETE MY DATA']);
 
   if (deleteCommands.has(text)) {
-    await optOutWhatsAppByPhoneHash(phoneHash, now, { deleteSuppressionRecord: true });
+    await optOutWhatsAppByPhoneHash(phoneHash, now, { deleteSuppressionRecord: true, source: 'WHATSAPP_KEYWORD' });
     return;
   }
 
   if (stopCommands.has(text)) {
     // WhatsApp opt-out stops messages immediately across both WhatsappSubscription
     // and any linked RazorpayMembership without cancelling the Razorpay mandate.
-    await optOutWhatsAppByPhoneHash(phoneHash, now);
+    await optOutWhatsAppByPhoneHash(phoneHash, now, { source: 'WHATSAPP_KEYWORD' });
     return;
   }
 
@@ -96,6 +97,12 @@ async function processWhatsAppMessage(message: WhatsAppMessage, dataKey: string)
         whatsappOptedIn: true,
         consentedAt: now,
       },
+    });
+    await recordWhatsappConsentEvent({
+      phoneHash,
+      action: 'OPT_IN',
+      source: 'WHATSAPP_KEYWORD',
+      occurredAt: now,
     });
   }
 }
@@ -138,6 +145,7 @@ export const POST: APIRoute = async ({ request }) => {
   const expected = `sha256=${Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
   if (!safeEqual(signature, expected)) {
     console.warn('[WhatsApp webhook] Rejected callback with invalid HMAC signature.');
+    await recordWebhookHealth('META_WHATSAPP', { success: false, errorMessage: 'Invalid Meta signature.' });
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -145,6 +153,7 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     payload = JSON.parse(new TextDecoder().decode(rawBody)) as WhatsAppPayload;
   } catch {
+    await recordWebhookHealth('META_WHATSAPP', { success: false, errorMessage: 'Malformed JSON callback.' });
     return new Response('Bad Request', { status: 400 });
   }
 
@@ -162,6 +171,7 @@ export const POST: APIRoute = async ({ request }) => {
     } catch {
       // Meta retries non-2xx callbacks. Do not log message payloads or numbers.
       console.error('[WhatsApp webhook] Temporary failure processing inbound command.');
+      await recordWebhookHealth('META_WHATSAPP', { success: false, eventType: 'messages', errorMessage: 'Inbound message processing error.' });
       return new Response('Temporary processing failure', { status: 503 });
     }
   }
@@ -173,9 +183,19 @@ export const POST: APIRoute = async ({ request }) => {
       }
     } catch {
       console.error('[WhatsApp webhook] Temporary failure recording delivery status update.');
+      await recordWebhookHealth('META_WHATSAPP', { success: false, eventType: 'statuses', errorMessage: 'Delivery status update error.' });
       return new Response('Temporary processing failure', { status: 503 });
     }
   }
+
+  const lastEventType = statuses.length > 0 && messages.length > 0
+    ? 'messages+statuses'
+    : statuses.length > 0
+      ? 'statuses'
+      : messages.length > 0
+        ? 'messages'
+        : 'ping';
+  await recordWebhookHealth('META_WHATSAPP', { success: true, eventType: lastEventType });
 
   return new Response('EVENT_RECEIVED', { status: 200 });
 };

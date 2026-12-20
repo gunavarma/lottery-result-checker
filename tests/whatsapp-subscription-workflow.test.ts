@@ -364,6 +364,18 @@ function installInMemoryPrisma(store: MockStore) {
   Object.defineProperty(prisma, 'whatsappResultDelivery', { value: deliveryModel, configurable: true });
   Object.defineProperty(prisma, 'draw', { value: drawModel, configurable: true });
   Object.defineProperty(prisma, 'ticketWatchlist', { value: watchlistModel, configurable: true });
+  Object.defineProperty(prisma, 'whatsappConsentEvent', {
+    value: { create: vi.fn(async ({ data }: any) => data), findMany: vi.fn(async () => []) },
+    configurable: true,
+  });
+  Object.defineProperty(prisma, 'whatsappAdminActionAudit', {
+    value: { create: vi.fn(async ({ data }: any) => data), findMany: vi.fn(async () => []) },
+    configurable: true,
+  });
+  Object.defineProperty(prisma, 'webhookHealth', {
+    value: { upsert: vi.fn(async ({ create }: any) => create), findMany: vi.fn(async () => []) },
+    configurable: true,
+  });
 }
 
 describe('WhatsApp Subscription & Razorpay Integration Workflow', () => {

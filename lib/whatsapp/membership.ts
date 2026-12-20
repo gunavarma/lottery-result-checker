@@ -1,6 +1,104 @@
 import { prisma } from '@/lib/prisma';
 import { RAZORPAY_MEMBERSHIP_PLANS, type RazorpayMembershipPlanCode } from '@/lib/razorpay-plans';
 
+export type ConsentEventAction = 'OPT_IN' | 'OPT_OUT' | 'DELETE_DATA';
+export type ConsentEventSource =
+  | 'CHECKOUT'
+  | 'WEBSITE_SETTINGS'
+  | 'WHATSAPP_KEYWORD'
+  | 'CUSTOMER_SESSION';
+
+/**
+ * Masks an E.164 WhatsApp number for browser display, keeping at most the
+ * country prefix and final 4 digits (e.g. `+919876541223` -> `+91 ****** 1223`).
+ */
+export function maskWhatsAppPhone(phone: string | null | undefined): string {
+  if (!phone) return 'Unavailable';
+  const trimmed = phone.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length < 6) return 'Unavailable';
+  const last4 = digits.slice(-4);
+  if (digits.startsWith('91') && digits.length === 12) {
+    return `+91 ****** ${last4}`;
+  }
+  const prefixLen = digits.length > 10 ? digits.length - 10 : 1;
+  const country = digits.slice(0, prefixLen);
+  const maskedLen = Math.max(4, digits.length - prefixLen - 4);
+  return `+${country} ${'*'.repeat(maskedLen)} ${last4}`;
+}
+
+export async function recordWhatsappConsentEvent(input: {
+  phoneHash: string;
+  membershipId?: string | null;
+  action: ConsentEventAction;
+  source: ConsentEventSource;
+  occurredAt?: Date;
+}): Promise<void> {
+  try {
+    await prisma.whatsappConsentEvent.create({
+      data: {
+        phoneHash: input.phoneHash,
+        membershipId: input.membershipId ?? null,
+        action: input.action,
+        source: input.source,
+        occurredAt: input.occurredAt ?? new Date(),
+      },
+    });
+  } catch {
+    // Best-effort audit logging: never block opt-in/opt-out persistence or mocked tests.
+  }
+}
+
+export function explainEligibilityReason(reason?: EligibilityReason | null, status?: string | null): string {
+  switch (reason) {
+    case 'LIVE_TEST_PLAN':
+      return 'Private ₹2 live-test plan does not receive automated result broadcasts.';
+    case 'MEMBERSHIP_INACTIVE':
+      return status ? `Subscription status is ${status} (must be ACTIVE).` : 'Subscription is not active.';
+    case 'MEMBERSHIP_EXPIRED':
+      return 'Paid subscription period has expired or paid-through date is missing.';
+    case 'MEMBERSHIP_REVOKED':
+      return 'Subscription access was revoked or suspended (cancelled, refunded, disputed, or unpaid).';
+    case 'WHATSAPP_CONSENT_MISSING':
+      return 'WhatsApp opt-in consent has not been recorded.';
+    case 'WHATSAPP_OPTED_OUT':
+      return 'Subscriber opted out of WhatsApp messages.';
+    case 'PHONE_MISSING':
+      return 'Encrypted WhatsApp number is missing.';
+    default:
+      return 'Eligible for WhatsApp result notifications.';
+  }
+}
+
+export function explainSkippedDeliveryReason(errorCode?: string | null, errorMessage?: string | null): string {
+  switch (errorCode) {
+    case 'MEMBERSHIP_INACTIVE':
+    case 'PAYMENT_PENDING':
+    case 'PAYMENT_HALTED':
+    case 'PAYMENT_FAILED':
+    case 'MEMBERSHIP_PAUSED':
+    case 'MEMBERSHIP_CANCELLED':
+    case 'MEMBERSHIP_COMPLETED':
+      return 'Skipped: subscription is not in an active paid state.';
+    case 'MEMBERSHIP_EXPIRED':
+      return 'Skipped: paid subscription period has expired.';
+    case 'MEMBERSHIP_REVOKED':
+    case 'MEMBERSHIP_REFUNDED':
+    case 'MEMBERSHIP_DISPUTED':
+      return 'Skipped: subscription access was revoked due to refund, chargeback, or cancellation.';
+    case 'WHATSAPP_CONSENT_MISSING':
+      return 'Skipped: WhatsApp opt-in consent is missing.';
+    case 'WHATSAPP_OPTED_OUT':
+      return 'Skipped: subscriber opted out of WhatsApp alerts.';
+    case 'OFFICIAL_PDF_MISSING':
+      return 'Skipped: draw is not an official published result with a valid HTTPS official PDF.';
+    case 'LIVE_TEST_PLAN':
+      return 'Skipped: private live-test subscription is excluded from automated broadcasts.';
+    default:
+      return errorMessage || 'Skipped because eligibility or official draw requirements were not met.';
+  }
+}
+
 export type MembershipEligibilityRecord = {
   planCode: string;
   status: string;
@@ -58,11 +156,11 @@ export function evaluateMembershipEligibility(
   if (!membership.currentPeriodEnd || membership.currentPeriodEnd <= now) {
     return { eligible: false, reason: 'MEMBERSHIP_EXPIRED' };
   }
-  if (!membership.whatsappOptedIn || !membership.consentedAt) {
-    return { eligible: false, reason: 'WHATSAPP_CONSENT_MISSING' };
-  }
   if (membership.whatsappOptedOutAt) {
     return { eligible: false, reason: 'WHATSAPP_OPTED_OUT' };
+  }
+  if (!membership.whatsappOptedIn || !membership.consentedAt) {
+    return { eligible: false, reason: 'WHATSAPP_CONSENT_MISSING' };
   }
   if (whatsappSub) {
     if (whatsappSub.status !== 'ACTIVE' || whatsappSub.optedOutAt != null) {
@@ -120,6 +218,14 @@ export async function syncWhatsappConsentOnPaidActivation(input: {
     },
   });
 
+  await recordWhatsappConsentEvent({
+    phoneHash: input.phoneHash,
+    membershipId: input.membershipId,
+    action: 'OPT_IN',
+    source: 'CHECKOUT',
+    occurredAt: input.consentedAt,
+  });
+
   return { optedOut: false };
 }
 
@@ -131,7 +237,7 @@ export async function syncWhatsappConsentOnPaidActivation(input: {
 export async function optOutWhatsAppByPhoneHash(
   phoneHash: string,
   now: Date = new Date(),
-  options: { deleteSuppressionRecord?: boolean } = {},
+  options: { deleteSuppressionRecord?: boolean; source?: ConsentEventSource } = {},
 ): Promise<{ updatedMemberships: number; skippedDeliveries: number }> {
   if (options.deleteSuppressionRecord) {
     await prisma.whatsappSubscription.deleteMany({ where: { phoneHash } });
@@ -184,6 +290,14 @@ export async function optOutWhatsAppByPhoneHash(
     });
     skippedDeliveries = skipped.count;
   }
+
+  await recordWhatsappConsentEvent({
+    phoneHash,
+    membershipId: membershipIds[0] ?? null,
+    action: options.deleteSuppressionRecord ? 'DELETE_DATA' : 'OPT_OUT',
+    source: options.source ?? 'WEBSITE_SETTINGS',
+    occurredAt: now,
+  });
 
   return { updatedMemberships: updated.count, skippedDeliveries };
 }

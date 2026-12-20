@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { getServerEnv } from '@/lib/server-env';
+import { recordWhatsappConsentEvent } from '@/lib/whatsapp/membership';
 import {
   encryptWhatsAppPhone,
   hashWhatsAppPhone,
@@ -87,6 +88,12 @@ export const POST: APIRoute = async ({ request }) => {
         whatsappOptedIn: true,
         consentedAt: now,
       },
+    });
+    await recordWhatsappConsentEvent({
+      phoneHash,
+      action: 'OPT_IN',
+      source: 'WEBSITE_SETTINGS',
+      occurredAt: now,
     });
 
     return Response.json({

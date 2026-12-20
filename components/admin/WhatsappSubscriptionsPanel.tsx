@@ -1,9 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, RotateCcw, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Send,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
+import { WhatsappSubscriberDetailModal } from '@/components/admin/WhatsappSubscriberDetailModal';
+import { WhatsappManualSendCenter } from '@/components/admin/WhatsappManualSendCenter';
+import type { SubscriberDirectoryRow } from '@/lib/whatsapp/admin-center';
 
 type DeliveryRow = {
   id: string;
   status: string;
+  triggerType: string;
+  parentDeliveryId: string | null;
   providerStatus: string | null;
   providerStatusAt: string | null;
   providerMessageId: string | null;
@@ -33,6 +48,8 @@ type DeliveryRow = {
     ineligibleReason: string | null;
   };
   retryableSafely: boolean;
+  canExceptionalResend: boolean;
+  retryReason: string;
 };
 
 type WebhookEventRow = {
@@ -47,18 +64,90 @@ type WebhookEventRow = {
   createdAt: string;
 };
 
+type AuditRow = {
+  id: string;
+  actionType: string;
+  initiatedBy: string;
+  drawId: string | null;
+  membershipId: string | null;
+  deliveryId: string | null;
+  targetScope: string;
+  eligibleCount: number;
+  sentCount: number;
+  skippedCount: number;
+  failedCount: number;
+  outcome: string;
+  reason: string | null;
+  createdAt: string;
+};
+
+type HealthSummary = {
+  senderConfigured: boolean;
+  encryptionConfigured: boolean;
+  razorpayConfigured: boolean;
+  metaWebhookConfigured: boolean;
+  adminTestConfigured: boolean;
+  lastRazorpayWebhookAt: string | null;
+  lastRazorpayEventType: string | null;
+  lastMetaWebhookAt: string | null;
+  lastMetaEventType: string | null;
+};
+
+type MonthlyUsage = {
+  monthLabel: string;
+  sentOrAcceptedCount: number;
+  deliveredCount: number;
+  readCount: number;
+  failedCount: number;
+  quota: number | null;
+  planQuotas: Record<string, number> | null;
+};
+
+function formatShortDate(iso: string | null): string {
+  if (!iso) return 'Unavailable';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Unavailable';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function formatDateTime(iso: string | null): string {
+  if (!iso) return 'Never recorded';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Never recorded';
+  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const [subTab, setSubTab] = useState<'directory' | 'send' | 'deliveries'>('directory');
   const [loading, setLoading] = useState(true);
+  const [dirLoading, setDirLoading] = useState(true);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('');
+
+  // Operational state
   const [senderConfigured, setSenderConfigured] = useState(false);
+  const [health, setHealth] = useState<HealthSummary | null>(null);
+  const [monthlyUsage, setMonthlyUsage] = useState<MonthlyUsage | null>(null);
   const [membershipCounts, setMembershipCounts] = useState<Record<string, number>>({});
   const [deliveryCounts, setDeliveryCounts] = useState<Record<string, number>>({});
   const [deliveries, setDeliveries] = useState<DeliveryRow[]>([]);
   const [webhookEvents, setWebhookEvents] = useState<WebhookEventRow[]>([]);
+  const [recentAudits, setRecentAudits] = useState<AuditRow[]>([]);
+
+  // Directory state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [subStatusFilter, setSubStatusFilter] = useState('ALL');
+  const [eligibilityFilter, setEligibilityFilter] = useState('ALL');
+  const [messageStatusFilter, setMessageStatusFilter] = useState('ALL');
+  const [subscribers, setSubscribers] = useState<SubscriberDirectoryRow[]>([]);
+  const [subscriberTotal, setSubscriberTotal] = useState(0);
+
+  // Modals / cross-tab links
+  const [selectedMembershipId, setSelectedMembershipId] = useState<string | null>(null);
+  const [sendTargetMembershipId, setSendTargetMembershipId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const loadStatus = useCallback(async () => {
+  const loadOperationalStatus = useCallback(async () => {
     setLoading(true);
     try {
       const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
@@ -75,10 +164,13 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
         throw new Error(data.error || 'Could not load WhatsApp delivery status.');
       }
       setSenderConfigured(Boolean(data.senderConfigured));
+      setHealth(data.health || null);
+      setMonthlyUsage(data.monthlyUsage || null);
       setMembershipCounts(data.membershipCounts || {});
       setDeliveryCounts(data.deliveryCounts || {});
       setDeliveries(data.deliveries || []);
       setWebhookEvents(data.webhookEvents || []);
+      setRecentAudits(data.recentAudits || []);
     } catch (error: any) {
       setFeedback({ type: 'error', text: error?.message || 'Failed to load operational status.' });
     } finally {
@@ -86,9 +178,48 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
     }
   }, [statusFilter, onUnauthorized]);
 
+  const loadDirectory = useCallback(async () => {
+    setDirLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) params.set('q', searchQuery.trim());
+      if (subStatusFilter !== 'ALL') params.set('status', subStatusFilter);
+      if (eligibilityFilter !== 'ALL') params.set('eligibility', eligibilityFilter);
+      if (messageStatusFilter !== 'ALL') params.set('messageStatus', messageStatusFilter);
+
+      const response = await fetch(`/api/admin/whatsapp-subscribers?${params.toString()}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Could not load subscriber directory.');
+      }
+      setSubscribers(data.subscribers || []);
+      setSubscriberTotal(Number(data.total || 0));
+    } catch (error: any) {
+      setFeedback({ type: 'error', text: error?.message || 'Could not load subscriber directory.' });
+    } finally {
+      setDirLoading(false);
+    }
+  }, [searchQuery, subStatusFilter, eligibilityFilter, messageStatusFilter, onUnauthorized]);
+
   useEffect(() => {
-    loadStatus();
-  }, [loadStatus]);
+    loadOperationalStatus();
+  }, [loadOperationalStatus]);
+
+  useEffect(() => {
+    loadDirectory();
+  }, [loadDirectory]);
+
+  const refreshAll = useCallback(() => {
+    loadOperationalStatus();
+    loadDirectory();
+  }, [loadOperationalStatus, loadDirectory]);
 
   const handleSafeRetry = async (deliveryId: string) => {
     setRetryingId(deliveryId);
@@ -112,7 +243,7 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
         type: 'success',
         text: 'Delivery re-queued safely for the next dispatcher batch (only allowed because Meta never accepted it).',
       });
-      await loadStatus();
+      refreshAll();
     } catch (error: any) {
       setFeedback({ type: 'error', text: error?.message || 'Could not queue safe retry.' });
     } finally {
@@ -122,11 +253,12 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
 
   return (
     <div className="space-y-6">
+      {/* Header & Operational Health */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E7E3] pb-3">
         <div>
-          <h2 className="text-xl font-extrabold text-[#17201D]">WhatsApp Subscriptions & Deliveries</h2>
+          <h2 className="text-xl font-extrabold text-[#17201D]">WhatsApp Subscriber & Delivery Center</h2>
           <p className="text-xs text-[#68736E]">
-            Privacy-safe operational monitor. Phone numbers are never shown; retries refuse rows already accepted by Meta.
+            Phone numbers stay encrypted at rest and masked by default. Full numbers are never logged or stored in browser storage.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -136,18 +268,94 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
-            {senderConfigured ? 'Sender credentials configured' : 'Sender credentials incomplete'}
+            {senderConfigured ? 'Sender configured' : 'Sender incomplete'}
           </span>
           <button
             type="button"
-            onClick={loadStatus}
-            disabled={loading}
+            onClick={refreshAll}
+            disabled={loading || dirLoading}
             className="p-2.5 rounded-xl bg-white border border-[#E2E7E3] hover:bg-[#F7F7F4] text-[#17201D] transition-colors disabled:opacity-40"
-            title="Refresh"
+            title="Refresh all"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0B3B32]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading || dirLoading ? 'animate-spin text-[#0B3B32]' : ''}`} />
           </button>
         </div>
+      </div>
+
+      {/* Operational Health + Webhook Heartbeats + Monthly Usage */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-2">
+          <div className="font-bold uppercase tracking-wider text-[#68736E]">Configuration Health</div>
+          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+            <span>WhatsApp API: <strong>{health?.senderConfigured ? 'Ready' : 'Missing'}</strong></span>
+            <span>Encryption: <strong>{health?.encryptionConfigured ? 'Ready' : 'Missing'}</strong></span>
+            <span>Razorpay API: <strong>{health?.razorpayConfigured ? 'Ready' : 'Missing'}</strong></span>
+            <span>Meta Webhook: <strong>{health?.metaWebhookConfigured ? 'Ready' : 'Missing'}</strong></span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5">
+          <div className="font-bold uppercase tracking-wider text-[#68736E]">Last Successful Webhooks</div>
+          <div className="text-[11px] text-[#34423B]">
+            <strong>Razorpay:</strong> {formatDateTime(health?.lastRazorpayWebhookAt || null)}
+            {health?.lastRazorpayEventType ? ` (${health.lastRazorpayEventType})` : ''}
+          </div>
+          <div className="text-[11px] text-[#34423B]">
+            <strong>Meta WhatsApp:</strong> {formatDateTime(health?.lastMetaWebhookAt || null)}
+            {health?.lastMetaEventType ? ` (${health.lastMetaEventType})` : ''}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-4 text-xs space-y-1.5">
+          <div className="font-bold uppercase tracking-wider text-[#68736E]">
+            Monthly Usage {monthlyUsage ? `(${monthlyUsage.monthLabel})` : ''}
+          </div>
+          <div className="flex flex-wrap gap-3 text-[11px] text-[#17201D]">
+            <span>Accepted/Sent: <strong>{monthlyUsage?.sentOrAcceptedCount ?? 0}</strong></span>
+            <span>Delivered: <strong>{monthlyUsage?.deliveredCount ?? 0}</strong></span>
+            <span>Read: <strong>{monthlyUsage?.readCount ?? 0}</strong></span>
+            <span>Failed: <strong>{monthlyUsage?.failedCount ?? 0}</strong></span>
+          </div>
+          <div className="text-[11px] text-[#5F6B66]">
+            {monthlyUsage?.quota !== null && monthlyUsage?.quota !== undefined
+              ? `Configured quota: ${monthlyUsage.sentOrAcceptedCount} / ${monthlyUsage.quota} (${Math.max(0, monthlyUsage.quota - monthlyUsage.sentOrAcceptedCount)} remaining)`
+              : 'No monthly quota configured (WHATSAPP_MONTHLY_MESSAGE_QUOTA unset).'}
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-navigation */}
+      <div className="flex flex-wrap gap-2 border-b border-[#E2E7E3] pb-2">
+        <button
+          type="button"
+          onClick={() => setSubTab('directory')}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+            subTab === 'directory' ? 'bg-[#0B3B32] text-white' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4]'
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          Subscriber Directory ({subscriberTotal})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('send')}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+            subTab === 'send' ? 'bg-[#0B3B32] text-white' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4]'
+          }`}
+        >
+          <Send className="h-3.5 w-3.5" />
+          Safe Manual Send
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('deliveries')}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+            subTab === 'deliveries' ? 'bg-[#0B3B32] text-white' : 'bg-white border border-[#E2E7E3] text-[#17201D] hover:bg-[#F7F7F4]'
+          }`}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Deliveries, Retries & Audit Log
+        </button>
       </div>
 
       {feedback && (
@@ -164,169 +372,378 @@ export function WhatsappSubscriptionsPanel({ onUnauthorized }: { onUnauthorized:
         </div>
       )}
 
-      {/* Summary counts */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E]">Memberships by status</h3>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(membershipCounts).length === 0 ? (
-              <span className="text-xs text-[#68736E]">No memberships recorded yet.</span>
+      {/* SUBTAB 1: Subscriber Directory */}
+      {subTab === 'directory' && (
+        <div className="space-y-4">
+          <div className="grid gap-3 rounded-2xl border border-[#E2E7E3] bg-white p-4 md:grid-cols-4">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#68736E]" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search phone, email, name, or sub_..."
+                className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] py-2 pl-9 pr-3 text-xs text-[#17201D]"
+              />
+            </label>
+
+            <select
+              aria-label="Filter by subscription status"
+              value={subStatusFilter}
+              onChange={(e) => setSubStatusFilter(e.target.value)}
+              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D]"
+            >
+              <option value="ALL">All subscription statuses</option>
+              {['ACTIVE', 'AUTHENTICATED', 'CREATED', 'PENDING', 'HALTED', 'PAUSED', 'CANCELLED', 'COMPLETED', 'EXPIRED', 'REFUNDED', 'DISPUTED'].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by eligibility"
+              value={eligibilityFilter}
+              onChange={(e) => setEligibilityFilter(e.target.value)}
+              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D]"
+            >
+              <option value="ALL">All eligibility states</option>
+              <option value="ELIGIBLE">Eligible only</option>
+              <option value="INELIGIBLE">Ineligible only</option>
+            </select>
+
+            <select
+              aria-label="Filter by latest message status"
+              value={messageStatusFilter}
+              onChange={(e) => setMessageStatusFilter(e.target.value)}
+              className="rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D]"
+            >
+              <option value="ALL">All message statuses</option>
+              {['SENT', 'DELIVERED', 'READ', 'FAILED', 'QUEUED', 'SKIPPED', 'NONE'].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
+            {dirLoading ? (
+              <div className="p-8 text-center text-xs text-[#68736E]">Loading subscriber directory…</div>
+            ) : subscribers.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#68736E]">No subscribers match your search and filters.</div>
             ) : (
-              Object.entries(membershipCounts).map(([status, count]) => (
-                <span key={status} className="rounded-lg border border-[#E2E7E3] bg-[#F7F7F4] px-2.5 py-1 text-xs font-bold text-[#17201D]">
-                  {status}: {count}
-                </span>
-              ))
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                    <tr>
+                      <th className="px-4 py-3 font-bold">Subscriber</th>
+                      <th className="px-4 py-3 font-bold">Subscription & Billing</th>
+                      <th className="px-4 py-3 font-bold">Consent & Eligibility</th>
+                      <th className="px-4 py-3 font-bold">Period Usage</th>
+                      <th className="px-4 py-3 font-bold">Latest Official Draw</th>
+                      <th className="px-4 py-3 font-bold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E7E3]">
+                    {subscribers.map((sub) => (
+                      <tr key={sub.id} className="hover:bg-[#FAFAF8]">
+                        <td className="px-4 py-3 align-top">
+                          <div className="font-mono font-bold text-[#17201D]">{sub.maskedPhone}</div>
+                          <div className="text-[11px] text-[#34423B]">
+                            Name: {sub.customerName || <span className="text-[#75817B]">Not provided</span>}
+                          </div>
+                          <div className="text-[11px] text-[#34423B]">
+                            Email: {sub.customerEmail || <span className="text-[#75817B]">Not provided</span>}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 align-top">
+                          <div className="font-bold text-[#17201D]">{sub.planName} · {sub.status}</div>
+                          <div className="font-mono text-[11px] text-[#5F6B66]">{sub.razorpaySubscriptionId}</div>
+                          <div className="text-[11px] text-[#5F6B66]">
+                            Paid through: {formatShortDate(sub.currentPeriodEnd)}
+                          </div>
+                          {sub.nextBillingAt && (
+                            <div className="text-[11px] text-[#5F6B66]">
+                              Next billing: {formatShortDate(sub.nextBillingAt)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 align-top">
+                          <div className="font-semibold text-[#17201D]">{sub.consentStatusLabel}</div>
+                          <span
+                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              sub.eligible ? 'bg-[#16845B]/10 text-[#16845B]' : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {sub.eligible ? 'Eligible' : 'Ineligible'}
+                          </span>
+                          {!sub.eligible && (
+                            <div className="mt-1 max-w-xs text-[11px] text-[#5F6B66]">{sub.eligibilitySummary}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 align-top text-[11px] text-[#34423B]">
+                          <div>Sent: <strong>{sub.currentPeriodStats.sent}</strong> · Deliv: <strong>{sub.currentPeriodStats.delivered}</strong></div>
+                          <div>Read: <strong>{sub.currentPeriodStats.read}</strong> · Fail: <strong>{sub.currentPeriodStats.failed}</strong> · Q: <strong>{sub.currentPeriodStats.queued}</strong></div>
+                        </td>
+                        <td className="px-4 py-3 align-top text-[11px]">
+                          {sub.latestDelivery ? (
+                            <>
+                              <div className="font-bold text-[#17201D]">{sub.latestDelivery.drawNumber}</div>
+                              <div className="text-[#5F6B66]">{sub.latestDelivery.label || sub.latestDelivery.status}</div>
+                            </>
+                          ) : (
+                            <span className="text-[#75817B]">No messages yet</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 align-top text-right space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMembershipId(sub.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#D8E0DB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17201D] hover:bg-[#F7F8F6]"
+                          >
+                            <Eye className="h-3 w-3" />
+                            Inspect
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>
+      )}
 
-        <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E]">Delivery queue by status</h3>
-          <div className="flex flex-wrap gap-2">
-            {['', 'QUEUED', 'SENDING', 'SENT', 'FAILED', 'SKIPPED'].map((filter) => (
-              <button
-                key={filter || 'ALL'}
-                type="button"
-                onClick={() => setStatusFilter(filter)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
-                  statusFilter === filter
-                    ? 'border-[#0B3B32] bg-[#0B3B32] text-white'
-                    : 'border-[#E2E7E3] bg-[#F7F7F4] text-[#17201D] hover:bg-[#EAEFEA]'
-                }`}
-              >
-                {filter || 'ALL'}
-                {filter ? `: ${deliveryCounts[filter] ?? 0}` : ''}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      {/* SUBTAB 2: Safe Manual Send */}
+      {subTab === 'send' && (
+        <WhatsappManualSendCenter
+          initialMembershipId={sendTargetMembershipId}
+          onClearInitialMembership={() => setSendTargetMembershipId(null)}
+          onUnauthorized={onUnauthorized}
+          onSent={refreshAll}
+        />
+      )}
 
-      {/* Deliveries Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
-        <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
-          Recent Result Deliveries ({deliveries.length})
-        </div>
-        {deliveries.length === 0 ? (
-          <p className="p-6 text-center text-xs text-[#68736E]">No delivery records match this filter.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F4] text-[#5F6B66]">
-                <tr>
-                  <th className="px-4 py-2.5 font-bold">Draw</th>
-                  <th className="px-4 py-2.5 font-bold">Membership</th>
-                  <th className="px-4 py-2.5 font-bold">Queue / Provider</th>
-                  <th className="px-4 py-2.5 font-bold">Meta Message ID</th>
-                  <th className="px-4 py-2.5 font-bold">Attempts / Error</th>
-                  <th className="px-4 py-2.5 font-bold text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E7E3]">
-                {deliveries.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAFAF8]">
-                    <td className="px-4 py-3">
-                      <div className="font-bold text-[#17201D]">{item.draw.drawNumber}</div>
-                      <div className="text-[11px] text-[#68736E]">{item.draw.lotteryName}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-[#17201D]">
-                        {item.membership.planCode} • {item.membership.status}
-                      </div>
-                      <div className="text-[11px] text-[#68736E]">
-                        {item.membership.eligibleNow
-                          ? 'Eligible'
-                          : `Ineligible (${item.membership.ineligibleReason})`}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="font-bold text-[#17201D]">{item.status}</span>
-                      {item.providerStatus && (
-                        <div className="text-[11px] text-[#68736E]">Meta: {item.providerStatus}</div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-[#34423B]">
-                      {item.providerMessageId ? item.providerMessageId.slice(0, 22) + (item.providerMessageId.length > 22 ? '…' : '') : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div>
-                        Attempts: {item.attemptCount}
-                        {item.manualRetryCount > 0 ? ` (manual: ${item.manualRetryCount})` : ''}
-                      </div>
-                      {(item.errorCode || item.errorMessage) && (
-                        <div className="max-w-xs truncate text-[11px] text-rose-700" title={item.errorMessage || ''}>
-                          {item.errorCode}: {item.errorMessage}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {item.retryableSafely ? (
-                        <button
-                          type="button"
-                          disabled={retryingId === item.id}
-                          onClick={() => handleSafeRetry(item.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16845B] disabled:opacity-50"
-                        >
-                          <RotateCcw className="h-3 w-3" />
-                          {retryingId === item.id ? 'Retrying…' : 'Safe retry'}
-                        </button>
-                      ) : item.providerMessageId ? (
-                        <span className="text-[11px] font-semibold text-[#68736E]">Accepted by Meta</span>
-                      ) : (
-                        <span className="text-[11px] text-[#68736E]">—</span>
-                      )}
-                    </td>
-                  </tr>
+      {/* SUBTAB 3: Deliveries, Retries & Audit */}
+      {subTab === 'deliveries' && (
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E]">Memberships by status</h3>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(membershipCounts).length === 0 ? (
+                  <span className="text-xs text-[#68736E]">No memberships recorded yet.</span>
+                ) : (
+                  Object.entries(membershipCounts).map(([status, count]) => (
+                    <span key={status} className="rounded-lg border border-[#E2E7E3] bg-[#F7F7F4] px-2.5 py-1 text-xs font-bold text-[#17201D]">
+                      {status}: {count}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#E2E7E3] bg-white p-5 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#68736E]">Delivery queue by status</h3>
+              <div className="flex flex-wrap gap-2">
+                {['', 'QUEUED', 'SENDING', 'SENT', 'FAILED', 'SKIPPED'].map((filter) => (
+                  <button
+                    key={filter || 'ALL'}
+                    type="button"
+                    onClick={() => setStatusFilter(filter)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                      statusFilter === filter
+                        ? 'border-[#0B3B32] bg-[#0B3B32] text-white'
+                        : 'border-[#E2E7E3] bg-[#F7F7F4] text-[#17201D] hover:bg-[#EAEFEA]'
+                    }`}
+                  >
+                    {filter || 'ALL'}
+                    {filter ? `: ${deliveryCounts[filter] ?? 0}` : ''}
+                  </button>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Razorpay Webhook Audit */}
-      <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
-        <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
-          Recent Razorpay Webhook Events ({webhookEvents.length})
-        </div>
-        {webhookEvents.length === 0 ? (
-          <p className="p-6 text-center text-xs text-[#68736E]">No Razorpay webhook events logged yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F4] text-[#5F6B66]">
-                <tr>
-                  <th className="px-4 py-2.5 font-bold">Event</th>
-                  <th className="px-4 py-2.5 font-bold">Subscription</th>
-                  <th className="px-4 py-2.5 font-bold">Outcome</th>
-                  <th className="px-4 py-2.5 font-bold">Received</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E7E3]">
-                {webhookEvents.map((ev) => (
-                  <tr key={ev.id}>
-                    <td className="px-4 py-2.5">
-                      <div className="font-bold text-[#17201D]">{ev.eventType}</div>
-                      <div className="font-mono text-[10px] text-[#68736E]">{ev.eventId}</div>
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-[#34423B]">
-                      {ev.subscriptionId || ev.paymentId || '—'}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="font-semibold text-[#17201D]">{ev.outcome || 'APPLIED'}</span>
-                      {ev.note && <div className="text-[11px] text-[#68736E]">{ev.note}</div>}
-                    </td>
-                    <td className="px-4 py-2.5 text-[11px] text-[#68736E]">
-                      {new Date(ev.createdAt).toLocaleString('en-IN')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
+            <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
+              Recent Result Deliveries ({deliveries.length})
+            </div>
+            {deliveries.length === 0 ? (
+              <p className="p-6 text-center text-xs text-[#68736E]">No delivery records match this filter.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                    <tr>
+                      <th className="px-4 py-2.5 font-bold">Draw</th>
+                      <th className="px-4 py-2.5 font-bold">Membership</th>
+                      <th className="px-4 py-2.5 font-bold">Queue / Provider</th>
+                      <th className="px-4 py-2.5 font-bold">Meta Message ID</th>
+                      <th className="px-4 py-2.5 font-bold">Attempts / Error</th>
+                      <th className="px-4 py-2.5 font-bold text-right">Retry / Inspect</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E7E3]">
+                    {deliveries.map((item) => (
+                      <tr key={item.id} className="hover:bg-[#FAFAF8]">
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-[#17201D]">{item.draw.drawNumber}</div>
+                          <div className="text-[11px] text-[#68736E]">{item.draw.lotteryName} · {item.triggerType}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMembershipId(item.membership.id)}
+                            className="font-semibold text-[#0B3B32] underline"
+                          >
+                            {item.membership.planCode} • {item.membership.status}
+                          </button>
+                          <div className="text-[11px] text-[#68736E]">
+                            {item.membership.eligibleNow ? 'Eligible' : `Ineligible (${item.membership.ineligibleReason})`}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="font-bold text-[#17201D]">{item.status}</span>
+                          {item.providerStatus && (
+                            <div className="text-[11px] text-[#68736E]">Meta: {item.providerStatus}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-[#34423B]">
+                          {item.providerMessageId ? item.providerMessageId.slice(0, 22) + (item.providerMessageId.length > 22 ? '…' : '') : '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div>
+                            Attempts: {item.attemptCount}
+                            {item.manualRetryCount > 0 ? ` (manual: ${item.manualRetryCount})` : ''}
+                          </div>
+                          {(item.errorCode || item.errorMessage) && (
+                            <div className="max-w-xs truncate text-[11px] text-rose-700" title={item.errorMessage || ''}>
+                              {item.errorCode}: {item.errorMessage}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {item.retryableSafely ? (
+                            <button
+                              type="button"
+                              disabled={retryingId === item.id}
+                              onClick={() => handleSafeRetry(item.id)}
+                              title={item.retryReason}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B32] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16845B] disabled:opacity-50"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              {retryingId === item.id ? 'Retrying…' : 'Safe retry'}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-[#5F6B66]" title={item.retryReason}>
+                              {item.providerMessageId ? 'Accepted by Meta' : item.retryReason}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Razorpay Webhook Audit */}
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
+              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
+                Recent Razorpay Webhook Events ({webhookEvents.length})
+              </div>
+              {webhookEvents.length === 0 ? (
+                <p className="p-6 text-center text-xs text-[#68736E]">No Razorpay webhook events logged yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                      <tr>
+                        <th className="px-4 py-2.5 font-bold">Event</th>
+                        <th className="px-4 py-2.5 font-bold">Subscription</th>
+                        <th className="px-4 py-2.5 font-bold">Outcome</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E7E3]">
+                      {webhookEvents.map((ev) => (
+                        <tr key={ev.id}>
+                          <td className="px-4 py-2.5">
+                            <div className="font-bold text-[#17201D]">{ev.eventType}</div>
+                            <div className="font-mono text-[10px] text-[#68736E]">{ev.eventId}</div>
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-[11px] text-[#34423B]">
+                            {ev.subscriptionId || ev.paymentId || '—'}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span className="font-semibold text-[#17201D]">{ev.outcome || 'APPLIED'}</span>
+                            {ev.note && <div className="text-[11px] text-[#68736E]">{ev.note}</div>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Admin Action Audit */}
+            <div className="overflow-hidden rounded-2xl border border-[#E2E7E3] bg-white">
+              <div className="border-b border-[#E2E7E3] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#68736E]">
+                Admin Action Audit Log ({recentAudits.length})
+              </div>
+              {recentAudits.length === 0 ? (
+                <p className="p-6 text-center text-xs text-[#68736E]">No admin WhatsApp actions recorded yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F7F7F4] text-[#5F6B66]">
+                      <tr>
+                        <th className="px-4 py-2.5 font-bold">Action</th>
+                        <th className="px-4 py-2.5 font-bold">Operator</th>
+                        <th className="px-4 py-2.5 font-bold">Outcome</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E7E3]">
+                      {recentAudits.map((audit) => (
+                        <tr key={audit.id}>
+                          <td className="px-4 py-2.5">
+                            <div className="font-bold text-[#17201D]">{audit.actionType}</div>
+                            {audit.reason && <div className="text-[11px] text-[#68736E]">{audit.reason}</div>}
+                          </td>
+                          <td className="px-4 py-2.5 text-[11px] text-[#34423B]">
+                            <div>{audit.initiatedBy}</div>
+                            <div className="text-[#68736E]">{formatDateTime(audit.createdAt)}</div>
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span className="font-semibold text-[#17201D]">{audit.outcome}</span>
+                            <div className="text-[11px] text-[#68736E]">
+                              Sent: {audit.sentCount} · Skip: {audit.skippedCount} · Fail: {audit.failedCount}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedMembershipId && (
+        <WhatsappSubscriberDetailModal
+          membershipId={selectedMembershipId}
+          onClose={() => setSelectedMembershipId(null)}
+          onUnauthorized={onUnauthorized}
+          onSelectForManualSend={(id) => {
+            setSendTargetMembershipId(id);
+            setSubTab('send');
+          }}
+          onMutated={refreshAll}
+        />
+      )}
     </div>
   );
 }

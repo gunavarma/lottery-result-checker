@@ -282,6 +282,13 @@ export function isAdminSession(request: Request): boolean {
   return verifySessionToken(readSessionFromRequest(request));
 }
 
+export function getAdminActorLabel(request: Request): string {
+  if (isAdminSession(request)) {
+    return `session:${getAdminConfig().username}`;
+  }
+  return 'bearer:admin';
+}
+
 /**
  * Rejects cross-site mutations even if a browser ignores SameSite.
  *

@@ -5,6 +5,7 @@ import { RAZORPAY_MEMBERSHIP_PLANS } from '@/lib/razorpay-plans';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { getServerEnv } from '@/lib/server-env';
+import { recordWhatsappConsentEvent } from '@/lib/whatsapp/membership';
 import { buildMembershipSessionSetCookieHeader } from '@/lib/whatsapp/membership-session';
 import { encryptWhatsAppPhone, hashWhatsAppPhone, normalizeWhatsAppPhone } from '@/lib/whatsapp/phone-privacy';
 
@@ -105,6 +106,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     let createdMembershipId: string;
     try {
+      const consentedAt = new Date();
       const created = await prisma.razorpayMembership.create({
         data: {
           phoneHash,
@@ -115,11 +117,18 @@ export const POST: APIRoute = async ({ request }) => {
           razorpaySubscriptionId: subscription.id,
           status: subscription.status.toUpperCase(),
           whatsappOptedIn: true,
-          consentedAt: new Date(),
+          consentedAt,
         },
         select: { id: true },
       });
       createdMembershipId = created.id;
+      await recordWhatsappConsentEvent({
+        phoneHash,
+        membershipId: createdMembershipId,
+        action: 'OPT_IN',
+        source: 'CHECKOUT',
+        occurredAt: consentedAt,
+      });
     } catch (dbError) {
       await razorpayApiRequest(`subscriptions/${encodeURIComponent(subscription.id)}/cancel`, 'POST', {
         cancel_at_cycle_end: 1,

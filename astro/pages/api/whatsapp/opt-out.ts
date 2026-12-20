@@ -78,7 +78,9 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    await optOutWhatsAppByPhoneHash(phoneHash, now);
+    await optOutWhatsAppByPhoneHash(phoneHash, now, {
+      source: parsed.data.phone ? 'WEBSITE_SETTINGS' : 'CUSTOMER_SESSION',
+    });
     return Response.json(
       {
         success: true,

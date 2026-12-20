@@ -283,11 +283,80 @@ export async function enqueueOfficialDrawWhatsappResults(input: {
   );
   if (eligibleMemberships.length === 0) return 0;
 
+  const existingPrimary = await prisma.whatsappResultDelivery.findMany({
+    where: {
+      drawId: input.drawId,
+      membershipId: { in: eligibleMemberships.map((m) => m.id) },
+      parentDeliveryId: null,
+    },
+    select: { membershipId: true },
+  });
+  const alreadyQueued = new Set(existingPrimary.map((row) => row.membershipId));
+  const pendingMemberships = eligibleMemberships.filter((m) => !alreadyQueued.has(m.id));
+  if (pendingMemberships.length === 0) return 0;
+
   const inserted = await prisma.whatsappResultDelivery.createMany({
-    data: eligibleMemberships.map(({ id }) => ({ drawId: input.drawId, membershipId: id })),
+    data: pendingMemberships.map(({ id }) => ({
+      drawId: input.drawId,
+      membershipId: id,
+      triggerType: 'AUTO',
+    })),
     skipDuplicates: true,
   });
   return inserted.count;
+}
+
+export function buildTemplatePreviewForDraw(input: {
+  drawNumber: string;
+  drawDate: Date;
+  lotteryName: string;
+  sourceDocumentUrl: string;
+  ticketCheck?: string;
+}) {
+  const filename = `${input.drawNumber.replace(/[^A-Za-z0-9_-]/g, '_')}_result.pdf`;
+  const lotteryAndDraw = cleanText(`${input.lotteryName} ${input.drawNumber}`).slice(0, 200);
+  const drawDate = formatDrawDate(input.drawDate);
+  const ticketCheck = cleanText(input.ticketCheck || 'No saved ticket matched this draw.').slice(0, 900);
+  return {
+    templateName: WHATSAPP_RESULT_TEMPLATE_NAME,
+    language: WHATSAPP_RESULT_TEMPLATE_LANGUAGE,
+    filename,
+    pdfUrl: input.sourceDocumentUrl,
+    bodyParameters: [
+      { index: 1, label: 'Lottery & draw', value: lotteryAndDraw },
+      { index: 2, label: 'Draw date', value: drawDate },
+      { index: 3, label: 'Ticket check summary', value: ticketCheck },
+    ],
+  };
+}
+
+export async function sendApprovedDrawTemplateToNumber(input: {
+  recipient: string;
+  drawNumber: string;
+  drawDate: Date;
+  lotteryName: string;
+  sourceDocumentUrl: string;
+  ticketCheck?: string;
+}): Promise<SendResult> {
+  const preview = buildTemplatePreviewForDraw(input);
+  return sendTemplate({
+    recipient: input.recipient,
+    pdfUrl: preview.pdfUrl,
+    filename: preview.filename,
+    lotteryAndDraw: preview.bodyParameters[0].value,
+    drawDate: preview.bodyParameters[1].value,
+    ticketCheck: preview.bodyParameters[2].value,
+  });
+}
+
+export async function deliverDeliveryIdsNow(deliveryIds: string[], dataKey: string) {
+  const totals = { queued: deliveryIds.length, sent: 0, skipped: 0, retry: 0, failed: 0 };
+  for (let offset = 0; offset < deliveryIds.length; offset += CONCURRENCY) {
+    const batch = deliveryIds.slice(offset, offset + CONCURRENCY);
+    const results = await Promise.all(batch.map((id) => deliverOne(id, dataKey)));
+    for (const status of results) totals[status] += 1;
+  }
+  return totals;
 }
 
 async function deliverOne(deliveryId: string, dataKey: string): Promise<'sent' | 'skipped' | 'retry' | 'failed'> {
@@ -711,6 +780,7 @@ export async function safeRetryWhatsappDelivery(
     },
     data: {
       status: 'QUEUED',
+      triggerType: 'SAFE_RETRY',
       providerStatus: null,
       providerStatusAt: null,
       attemptCount: 0,

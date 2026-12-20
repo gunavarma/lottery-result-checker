@@ -319,6 +319,9 @@ model RazorpayMembership {
   id                     String    @id @default(cuid())
   phoneHash              String
   phoneEncrypted         String
+  customerName           String?
+  customerEmail          String?
+  razorpayCustomerId     String?
   watchlistUserId        String?
   planCode               String
   planId                 String
@@ -328,6 +331,7 @@ model RazorpayMembership {
   lastPaymentStatus      String?
   currentPeriodStart     DateTime?
   currentPeriodEnd       DateTime?
+  nextBillingAt          DateTime?
   whatsappOptedIn        Boolean   @default(true)
   consentedAt            DateTime?
   whatsappOptedOutAt     DateTime?
@@ -349,6 +353,7 @@ model RazorpayMembership {
   @@index([phoneHash, status])
   @@index([status, currentPeriodEnd])
   @@index([latestPaymentId])
+  @@index([customerEmail])
 }
 
 model RazorpayMembershipPayment {
@@ -377,6 +382,10 @@ model WhatsappResultDelivery {
   drawId            String
   membershipId      String
   status            String    @default("QUEUED") // QUEUED, SENDING, SENT, FAILED, SKIPPED
+  triggerType       String    @default("AUTO") // AUTO, MANUAL, SAFE_RETRY, EXCEPTIONAL_RESEND
+  parentDeliveryId  String?
+  initiatedBy       String?
+  initiationReason  String?
   providerStatus    String?   // ACCEPTED, SENT, DELIVERED, READ, FAILED
   providerStatusAt  DateTime?
   attemptCount      Int       @default(0)
@@ -393,13 +402,63 @@ model WhatsappResultDelivery {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  draw       Draw               @relation(fields: [drawId], references: [id], onDelete: Cascade)
-  membership RazorpayMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  draw           Draw                     @relation(fields: [drawId], references: [id], onDelete: Cascade)
+  membership     RazorpayMembership       @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  parentDelivery WhatsappResultDelivery?  @relation("DeliveryResends", fields: [parentDeliveryId], references: [id], onDelete: SetNull)
+  resendAttempts WhatsappResultDelivery[] @relation("DeliveryResends")
 
-  @@unique([drawId, membershipId])
+  @@index([drawId, membershipId])
+  @@index([parentDeliveryId])
   @@index([status, nextAttemptAt])
   @@index([membershipId, status])
   @@index([providerMessageId])
+}
+
+model WhatsappConsentEvent {
+  id           String   @id @default(cuid())
+  phoneHash    String
+  membershipId String?
+  action       String   // OPT_IN, OPT_OUT, DELETE_DATA
+  source       String   // CHECKOUT, WEBSITE_SETTINGS, WHATSAPP_KEYWORD, CUSTOMER_SESSION
+  occurredAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([phoneHash, occurredAt])
+  @@index([membershipId, occurredAt])
+}
+
+model WhatsappAdminActionAudit {
+  id            String   @id @default(cuid())
+  actionType    String   // MANUAL_SEND_SINGLE, MANUAL_SEND_BULK, SAFE_RETRY, EXCEPTIONAL_RESEND, ADMIN_TEST_SEND, REVEAL_PHONE
+  initiatedBy   String
+  drawId        String?
+  membershipId  String?
+  deliveryId    String?
+  targetScope   String   // SINGLE_SUBSCRIBER, ALL_ELIGIBLE, DELIVERY, ADMIN_TEST
+  eligibleCount Int      @default(0)
+  queuedCount   Int      @default(0)
+  sentCount     Int      @default(0)
+  skippedCount  Int      @default(0)
+  failedCount   Int      @default(0)
+  outcome       String   // COMPLETED, PARTIAL, REJECTED, FAILED
+  reason        String?
+  summaryJson   String?
+  createdAt     DateTime @default(now())
+
+  @@index([actionType, createdAt])
+  @@index([membershipId, createdAt])
+  @@index([drawId, createdAt])
+}
+
+model WebhookHealth {
+  id               String    @id @default(cuid())
+  provider         String    @unique // RAZORPAY, META_WHATSAPP
+  lastReceivedAt   DateTime?
+  lastSuccessAt    DateTime?
+  lastEventType    String?
+  lastErrorAt      DateTime?
+  lastErrorMessage String?
+  updatedAt        DateTime  @updatedAt
 }
 
 model RazorpayWebhookEvent {
