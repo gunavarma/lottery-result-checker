@@ -68,7 +68,7 @@ function statusBadge(status: string): { label: string; className: string } {
   if (s === 'QUEUED' || s === 'SENDING') {
     return {
       label: 'Queued',
-      className: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+      className: 'bg-[#EEF3F0] text-[#455A50] dark:bg-[#13221C] dark:text-[#A6BEB3]',
     };
   }
   if (s === 'SKIPPED') {
@@ -220,15 +220,17 @@ export function SendOfficialResultModal({
       aria-modal="true"
       aria-labelledby="send-official-result-title"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E7E3] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E2E7E3] bg-[#0B3B32] px-5 py-4 text-white dark:border-slate-800 dark:bg-slate-950">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E6ECE9] bg-white shadow-2xl dark:border-[#1D3029] dark:bg-[#101B17]">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E6ECE9] bg-white/95 px-5 py-4 text-[#0E1F19] backdrop-blur-md dark:border-[#1D3029] dark:bg-[#101B17]/95 dark:text-white">
           <div className="flex items-center gap-2.5">
-            <Send className="h-5 w-5 text-[#F0D58E]" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+              <Send className="h-4 w-4" />
+            </span>
             <div>
-              <h3 id="send-official-result-title" className="text-base font-extrabold">
+              <h3 id="send-official-result-title" className="text-base font-extrabold tracking-tight">
                 Send Official Result
               </h3>
-              <p className="font-mono text-xs text-white/80">
+              <p className="font-mono text-xs text-[#6B7F76] dark:text-[#8BA399]">
                 To {maskedPhone}{subscriberLabel ? ` · ${subscriberLabel}` : ''}
               </p>
             </div>
@@ -236,7 +238,7 @@ export function SendOfficialResultModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-white/20 p-1.5 text-white hover:bg-white/10"
+            className="rounded-full border border-[#D7E0DC] p-1.5 text-[#4E635A] hover:bg-[#F4F7F6] dark:border-[#243B32] dark:text-[#A6BEB3] dark:hover:bg-[#13221C]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -260,10 +262,10 @@ export function SendOfficialResultModal({
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <div className="space-y-2">
-                <p className="text-base font-extrabold text-[#17201D] dark:text-white">
+                <p className="text-base font-extrabold text-[#0E1F19] dark:text-white">
                   Result dispatch finished
                 </p>
-                <p className="text-xs text-[#5F6B66] dark:text-slate-400">
+                <p className="text-xs text-[#6B7F76] dark:text-slate-400">
                   {resultStatus.drawLabel} → <span className="font-mono font-bold">{maskedPhone}</span>
                 </p>
                 <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>
@@ -278,7 +280,7 @@ export function SendOfficialResultModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl bg-[#0B3B32] px-5 py-2 text-sm font-bold text-white hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="rounded-xl bg-[#0B875B] px-5 py-2 text-sm font-bold text-white hover:bg-[#096F4B] dark:bg-[#0B875B] dark:hover:bg-[#0FA16D]"
               >
                 Done
               </button>
@@ -295,43 +297,43 @@ export function SendOfficialResultModal({
                 </div>
               </div>
 
-              <dl className="rounded-xl border border-[#E2E7E3] bg-[#F7F7F4] p-4 space-y-2 dark:border-slate-800 dark:bg-slate-950">
+              <dl className="rounded-xl border border-[#E6ECE9] bg-[#F4F7F6] p-4 space-y-2 dark:border-[#1D3029] dark:bg-[#0B1411]">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5F6B66] dark:text-slate-400">Recipient</dt>
-                  <dd className="font-mono font-bold text-[#17201D] dark:text-white">{maskedPhone}</dd>
+                  <dt className="text-[#6B7F76] dark:text-slate-400">Recipient</dt>
+                  <dd className="font-mono font-bold text-[#0E1F19] dark:text-white">{maskedPhone}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5F6B66] dark:text-slate-400">Draw</dt>
-                  <dd className="font-bold text-[#17201D] dark:text-white">
+                  <dt className="text-[#6B7F76] dark:text-slate-400">Draw</dt>
+                  <dd className="font-bold text-[#0E1F19] dark:text-white">
                     {selectedDraw.lotteryName} ({selectedDraw.drawNumber})
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5F6B66] dark:text-slate-400">Draw date</dt>
-                  <dd className="font-semibold text-[#17201D] dark:text-white">
+                  <dt className="text-[#6B7F76] dark:text-slate-400">Draw date</dt>
+                  <dd className="font-semibold text-[#0E1F19] dark:text-white">
                     {formatShortDate(selectedDraw.drawDate)}
                   </dd>
                 </div>
               </dl>
 
-              <label className="flex items-start gap-2.5 rounded-xl border border-[#DCE7DF] bg-[#F7FAF8] p-3 cursor-pointer dark:border-slate-700 dark:bg-slate-950">
+              <label className="flex items-start gap-2.5 rounded-xl border border-[#D7E0DC] bg-[#F7FAF8] p-3 cursor-pointer dark:border-[#243B32] dark:bg-[#0B1411]">
                 <input
                   type="checkbox"
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
-                  className="mt-0.5 accent-[#0B3B32] dark:accent-emerald-500"
+                  className="mt-0.5 accent-[#0B875B] dark:accent-[#00C471]"
                 />
-                <span className="text-[#17201D] dark:text-slate-200">
+                <span className="text-[#0E1F19] dark:text-slate-200">
                   I confirm sending <strong>{selectedDraw.drawNumber}</strong> to <strong>{maskedPhone}</strong>.
                 </span>
               </label>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E7E3] dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6ECE9] dark:border-[#1D3029]">
                 <button
                   type="button"
                   onClick={() => setStep('select')}
                   disabled={sending}
-                  className="rounded-xl border border-[#D8E0DB] bg-white px-4 py-2 font-bold text-[#17201D] hover:bg-[#F7F7F4] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="rounded-lg border border-[#D7E0DC] bg-white px-4 py-2 font-bold text-[#0E1F19] hover:bg-[#F4F7F6] disabled:opacity-50 dark:border-[#243B32] dark:bg-[#13221C] dark:text-[#D5E6DE] dark:hover:bg-[#1A2D25]"
                 >
                   Back
                 </button>
@@ -339,7 +341,7 @@ export function SendOfficialResultModal({
                   type="button"
                   onClick={handleSend}
                   disabled={!confirmed || sending}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-5 py-2 font-bold text-white hover:bg-[#16845B] disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B875B] px-5 py-2 font-bold text-white hover:bg-[#096F4B] disabled:opacity-40 dark:bg-[#0B875B] dark:hover:bg-[#0FA16D]"
                 >
                   {sending ? (
                     <>
@@ -364,24 +366,24 @@ export function SendOfficialResultModal({
               )}
 
               {loading && draws.length === 0 ? (
-                <div className="flex items-center justify-center gap-2 py-8 text-[#68736E] dark:text-slate-400">
+                <div className="flex items-center justify-center gap-2 py-8 text-[#6B7F76] dark:text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Loading official draws…
                 </div>
               ) : draws.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-[#68736E] dark:border-slate-700 dark:text-slate-400">
+                <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-[#6B7F76] dark:border-[#243B32] dark:text-slate-400">
                   No official published draws with a valid HTTPS PDF are available.
                 </div>
               ) : (
                 <>
                   <label className="block space-y-1.5">
-                    <span className="font-bold text-[#17201D] dark:text-slate-200">
+                    <span className="font-bold text-[#0E1F19] dark:text-slate-200">
                       Choose an official published draw
                     </span>
                     <select
                       value={selectedDrawId}
                       onChange={(e) => handleSelectDraw(e.target.value)}
-                      className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2.5 text-xs font-medium text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2.5 text-xs font-medium text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white"
                     >
                       {draws.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -396,7 +398,7 @@ export function SendOfficialResultModal({
                       href={selectedDraw.sourceDocumentUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#0B3B32] underline dark:text-emerald-400"
+                      className="inline-flex items-center gap-1 font-semibold text-[#0B875B] underline dark:text-emerald-400"
                     >
                       View official HTTPS PDF
                       <ExternalLink className="h-3 w-3" />
@@ -417,11 +419,11 @@ export function SendOfficialResultModal({
                 </>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E7E3] dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6ECE9] dark:border-[#1D3029]">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-[#D8E0DB] bg-white px-4 py-2 font-bold text-[#17201D] hover:bg-[#F7F7F4] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="rounded-lg border border-[#D7E0DC] bg-white px-4 py-2 font-bold text-[#0E1F19] hover:bg-[#F4F7F6] dark:border-[#243B32] dark:bg-[#13221C] dark:text-[#D5E6DE] dark:hover:bg-[#1A2D25]"
                 >
                   Cancel
                 </button>
@@ -433,7 +435,7 @@ export function SendOfficialResultModal({
                     setError(null);
                     setStep('confirm');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-5 py-2 font-bold text-white hover:bg-[#16845B] disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B875B] px-5 py-2 font-bold text-white hover:bg-[#096F4B] disabled:opacity-40 dark:bg-[#0B875B] dark:hover:bg-[#0FA16D]"
                 >
                   Continue
                 </button>

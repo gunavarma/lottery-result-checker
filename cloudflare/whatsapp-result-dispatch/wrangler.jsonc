@@ -9,7 +9,7 @@
   },
   "vars": {
     "APP_URL": "https://www.keraladraws.com",
-    "WHATSAPP_SENDING_ENABLED": "false"
+    "WHATSAPP_SENDING_ENABLED": "true"
   },
   "observability": {
     "enabled": true

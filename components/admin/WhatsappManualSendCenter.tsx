@@ -274,7 +274,7 @@ export function WhatsappManualSendCenter({
           role="status"
           className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-semibold ${
             feedback.type === 'success'
-              ? 'border-[#16845B]/30 bg-[#16845B]/10 text-[#16845B] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+              ? 'border-[#096F4B]/30 bg-[#096F4B]/10 text-[#096F4B] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200'
           }`}
         >
@@ -295,26 +295,26 @@ export function WhatsappManualSendCenter({
 
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Left: Choose Draw & Audience */}
-        <div className="lg:col-span-3 rounded-2xl border border-slate-200/80 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
+        <div className="lg:col-span-3 rounded-2xl border border-[#E6ECE9] bg-white p-6 space-y-5 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B875B] text-xs font-extrabold text-white dark:bg-[#0B875B]">
                 1
               </span>
               <div>
-                <h3 className="text-sm font-extrabold text-[#17201D] dark:text-white">
+                <h3 className="text-sm font-extrabold text-[#0E1F19] dark:text-white">
                   Choose Draw & Audience
                 </h3>
-                <p className="text-xs text-[#5F6B66] dark:text-slate-400">
+                <p className="text-xs text-[#6B7F76] dark:text-slate-400">
                   Only official published draws with a valid PDF can be sent.
                 </p>
               </div>
             </div>
-            {loading && <Loader2 className="h-4 w-4 animate-spin text-[#0B3B32] dark:text-emerald-400" />}
+            {loading && <Loader2 className="h-4 w-4 animate-spin text-[#0B875B] dark:text-emerald-400" />}
           </div>
 
           <label className="block space-y-1.5 text-xs">
-            <span className="font-bold text-[#17201D] dark:text-slate-200">Official Published Draw</span>
+            <span className="font-bold text-[#0E1F19] dark:text-slate-200">Official Published Draw</span>
             <select
               value={drawId}
               onChange={(e) => {
@@ -322,7 +322,7 @@ export function WhatsappManualSendCenter({
                 setConfirmSend(false);
                 void loadPreflight(e.target.value);
               }}
-              className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs font-semibold text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+              className="w-full rounded-lg border border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2.5 text-xs font-semibold text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
             >
               {data?.draws.map((d) => (
                 <option key={d.id} value={d.id} disabled={!d.hasHttpsPdf}>
@@ -333,7 +333,7 @@ export function WhatsappManualSendCenter({
           </label>
 
           <div className="space-y-2 text-xs">
-            <span className="block font-bold text-[#17201D] dark:text-slate-200">Who should receive this alert?</span>
+            <span className="block font-bold text-[#0E1F19] dark:text-slate-200">Who should receive this alert?</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
@@ -342,10 +342,10 @@ export function WhatsappManualSendCenter({
                   setConfirmSend(false);
                   onClearInitialMembership();
                 }}
-                className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-left transition-all ${
+                className={`flex items-center gap-2.5 rounded-lg border px-4 py-3 text-left transition-all ${
                   targetScope === 'ALL_ELIGIBLE'
-                    ? 'border-[#0B3B32] bg-[#0B3B32] text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-600'
-                    : 'border-[#E2E7E3] bg-[#F7F7F4] text-[#17201D] hover:bg-[#EDF2EE] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800'
+                    ? 'border-[#0B875B] bg-[#0B875B] text-white shadow-xs'
+                    : 'border-[#D7E0DC] bg-[#F4F7F6] text-[#0E1F19] hover:bg-[#EAF1EE] dark:border-[#243B32] dark:bg-[#0B1411] dark:text-slate-200 dark:hover:bg-[#14231D]'
                 }`}
               >
                 <Users className="h-4 w-4 shrink-0" />
@@ -361,10 +361,10 @@ export function WhatsappManualSendCenter({
                   setTargetScope('SINGLE_SUBSCRIBER');
                   setConfirmSend(false);
                 }}
-                className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-left transition-all ${
+                className={`flex items-center gap-2.5 rounded-lg border px-4 py-3 text-left transition-all ${
                   targetScope === 'SINGLE_SUBSCRIBER'
-                    ? 'border-[#0B3B32] bg-[#0B3B32] text-white shadow-xs dark:border-emerald-500 dark:bg-emerald-600'
-                    : 'border-[#E2E7E3] bg-[#F7F7F4] text-[#17201D] hover:bg-[#EDF2EE] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800'
+                    ? 'border-[#0B875B] bg-[#0B875B] text-white shadow-xs'
+                    : 'border-[#D7E0DC] bg-[#F4F7F6] text-[#0E1F19] hover:bg-[#EAF1EE] dark:border-[#243B32] dark:bg-[#0B1411] dark:text-slate-200 dark:hover:bg-[#14231D]'
                 }`}
               >
                 <User className="h-4 w-4 shrink-0" />
@@ -378,16 +378,16 @@ export function WhatsappManualSendCenter({
 
           {targetScope === 'SINGLE_SUBSCRIBER' && (
             <label className="block space-y-1.5 text-xs">
-              <span className="font-bold text-[#17201D] dark:text-slate-200">
+              <span className="font-bold text-[#0E1F19] dark:text-slate-200">
                 Select Active Customer
               </span>
               {customersLoading ? (
-                <div className="flex items-center gap-2 rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs text-[#5F6B66] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
+                <div className="flex items-center gap-2 rounded-lg border border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2.5 text-xs text-[#6B7F76] dark:border-[#243B32] dark:bg-[#0B1411] dark:text-[#8BA399]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Loading active customers…
                 </div>
               ) : activeCustomers.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs text-[#5F6B66] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
+                <div className="rounded-lg border border-dashed border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2.5 text-xs text-[#6B7F76] dark:border-[#243B32] dark:bg-[#0B1411] dark:text-[#8BA399]">
                   No active customers are ready to receive WhatsApp alerts yet.
                 </div>
               ) : (
@@ -397,7 +397,7 @@ export function WhatsappManualSendCenter({
                     setMembershipId(e.target.value);
                     setConfirmSend(false);
                   }}
-                  className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs font-semibold text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2.5 text-xs font-semibold text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 >
                   <option value="">— Choose an active customer —</option>
                   {activeCustomers.map((customer) => {
@@ -417,44 +417,44 @@ export function WhatsappManualSendCenter({
           )}
 
           <label className="block space-y-1.5 text-xs">
-            <span className="font-bold text-[#17201D] dark:text-slate-200">
-              Note <span className="font-normal text-[#68736E] dark:text-slate-400">(optional, saved in log)</span>
+            <span className="font-bold text-[#0E1F19] dark:text-slate-200">
+              Note <span className="font-normal text-[#6B7F76] dark:text-slate-400">(optional, saved in log)</span>
             </span>
             <input
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Sent after official PDF verified"
-              className="w-full rounded-xl border border-[#D8E0DB] bg-white px-3.5 py-2.5 text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+              className="w-full rounded-lg border border-[#D7E0DC] bg-white px-3.5 py-2.5 text-xs text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
             />
           </label>
         </div>
 
         {/* Right: WhatsApp-style Message Preview */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white p-6 space-y-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
+        <div className="lg:col-span-2 rounded-2xl border border-[#E6ECE9] bg-white p-6 space-y-4 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B875B] text-xs font-extrabold text-white dark:bg-[#0B875B]">
                 2
               </span>
-              <h3 className="text-sm font-extrabold text-[#17201D] dark:text-white">
+              <h3 className="text-sm font-extrabold text-[#0E1F19] dark:text-white">
                 Message Preview
               </h3>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-[#0B3B32] dark:bg-emerald-950/60 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-[#0B875B] dark:bg-emerald-950/60 dark:text-emerald-300">
               <ShieldCheck className="h-3 w-3" />
               Approved template
             </span>
           </div>
 
           {data?.preview ? (
-            <div className="rounded-2xl bg-[#E8F1EC] p-4 dark:bg-slate-950">
-              <div className="rounded-2xl rounded-tl-sm bg-white p-4 shadow-xs space-y-3 text-xs dark:bg-slate-800">
+            <div className="rounded-xl bg-[#E8F1EC] p-4 dark:bg-[#0B1411]">
+              <div className="rounded-xl rounded-tl-sm bg-white p-4 shadow-xs space-y-3 text-xs dark:bg-[#13221C]">
                 <a
                   href={data.preview.pdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 rounded-xl border border-[#DCE7DF] bg-[#F7FAF8] p-2.5 font-bold text-[#0B3B32] hover:bg-[#EDF6F2] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                  className="flex items-center gap-2.5 rounded-lg border border-[#D7E0DC] bg-[#F7FAF8] p-2.5 font-bold text-[#0B875B] hover:bg-[#EDF6F2] dark:border-[#243B32] dark:bg-[#0C1512] dark:text-[#5CE8A7]"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
                     <FileText className="h-4 w-4" />
@@ -466,15 +466,15 @@ export function WhatsappManualSendCenter({
                 <dl className="space-y-2">
                   {data.preview.bodyParameters.map((param) => (
                     <div key={param.index} className="text-xs">
-                      <dt className="text-[10px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">
+                      <dt className="text-[10px] font-bold uppercase tracking-wider text-[#6B7F76] dark:text-slate-400">
                         {param.label}
                       </dt>
-                      <dd className="font-medium text-[#17201D] dark:text-slate-100">{param.value}</dd>
+                      <dd className="font-medium text-[#0E1F19] dark:text-slate-100">{param.value}</dd>
                     </div>
                   ))}
                 </dl>
 
-                <div className="pt-2 border-t border-slate-100 text-[10px] text-[#68736E] flex justify-between dark:border-slate-700 dark:text-slate-400">
+                <div className="pt-2 border-t border-[#E6ECE9] text-[10px] text-[#6B7F76] flex justify-between dark:border-[#243B32] dark:text-[#8BA399]">
                   <span className="font-mono">{data.preview.templateName}</span>
                   <span>{data.preview.language}</span>
                 </div>
@@ -490,37 +490,37 @@ export function WhatsappManualSendCenter({
 
       {/* Step 3: Check & Send */}
       {data?.preflight && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
+        <div className="rounded-2xl border border-[#E6ECE9] bg-white p-6 space-y-5 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B875B] text-xs font-extrabold text-white dark:bg-[#0B875B]">
               3
             </span>
             <div>
-              <h3 className="text-sm font-extrabold text-[#17201D] dark:text-white">
+              <h3 className="text-sm font-extrabold text-[#0E1F19] dark:text-white">
                 Check & Send
               </h3>
-              <p className="text-xs text-[#5F6B66] dark:text-slate-400">
+              <p className="text-xs text-[#6B7F76] dark:text-slate-400">
                 Duplicate sends and opted-out customers are automatically skipped.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-[#E2E7E3] bg-[#F7F9F8] p-4 dark:border-slate-800 dark:bg-slate-950">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Checked</span>
-              <p className="mt-1 text-2xl font-extrabold text-[#17201D] font-tabular dark:text-white">{data.preflight.totalEvaluated}</p>
+            <div className="rounded-lg border border-[#E6ECE9] bg-[#F4F7F6] p-4 dark:border-[#1D3029] dark:bg-[#0B1411]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7F76] dark:text-slate-400">Checked</span>
+              <p className="mt-1 text-2xl font-extrabold text-[#0E1F19] font-tabular dark:text-white">{data.preflight.totalEvaluated}</p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/40">
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Will Send</span>
               <p className="mt-1 text-2xl font-extrabold text-emerald-700 font-tabular dark:text-emerald-300">{data.preflight.eligibleToSendCount}</p>
             </div>
-            <div className="rounded-xl border border-[#E2E7E3] bg-[#F7F9F8] p-4 dark:border-slate-800 dark:bg-slate-950">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Will Skip</span>
-              <p className="mt-1 text-2xl font-extrabold text-[#17201D] font-tabular dark:text-white">{data.preflight.skippedCount}</p>
+            <div className="rounded-lg border border-[#E6ECE9] bg-[#F4F7F6] p-4 dark:border-[#1D3029] dark:bg-[#0B1411]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7F76] dark:text-slate-400">Will Skip</span>
+              <p className="mt-1 text-2xl font-extrabold text-[#0E1F19] font-tabular dark:text-white">{data.preflight.skippedCount}</p>
             </div>
-            <div className="rounded-xl border border-[#E2E7E3] bg-[#F7F9F8] p-4 dark:border-slate-800 dark:bg-slate-950">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#68736E] dark:text-slate-400">Already Sent</span>
-              <p className="mt-1 text-2xl font-extrabold text-[#17201D] font-tabular dark:text-white">{data.preflight.alreadyAcceptedOrQueuedCount}</p>
+            <div className="rounded-lg border border-[#E6ECE9] bg-[#F4F7F6] p-4 dark:border-[#1D3029] dark:bg-[#0B1411]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7F76] dark:text-slate-400">Already Sent</span>
+              <p className="mt-1 text-2xl font-extrabold text-[#0E1F19] font-tabular dark:text-white">{data.preflight.alreadyAcceptedOrQueuedCount}</p>
             </div>
           </div>
 
@@ -537,13 +537,13 @@ export function WhatsappManualSendCenter({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E7E3] pt-4 text-xs dark:border-slate-800">
-            <label className="flex cursor-pointer items-center gap-2.5 font-semibold text-[#17201D] dark:text-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E6ECE9] pt-4 text-xs dark:border-[#1D3029]">
+            <label className="flex cursor-pointer items-center gap-2.5 font-semibold text-[#0E1F19] dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={confirmSend}
                 onChange={(e) => setConfirmSend(e.target.checked)}
-                className="h-4 w-4 accent-[#0B3B32] dark:accent-emerald-500"
+                className="h-4 w-4 accent-[#0B875B] dark:accent-[#00C471]"
               />
               <span>
                 Send this official draw alert to <strong>{data.preflight.eligibleToSendCount}</strong> ready customer(s)
@@ -554,7 +554,7 @@ export function WhatsappManualSendCenter({
               type="button"
               disabled={!canSubmit}
               onClick={handleManualSend}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B3B32] px-6 text-[13px] font-semibold text-white shadow-sm shadow-[#0B3B32]/20 transition-colors hover:bg-[#16654E] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0B875B] px-6 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#096F4B] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {sending ? 'Sending…' : 'Send Alerts Now'}
@@ -564,19 +564,19 @@ export function WhatsappManualSendCenter({
       )}
 
       {/* Optional Self-Test */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-xs space-y-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
-        <div className="flex items-center gap-2 font-extrabold text-[#17201D] dark:text-white">
-          <FlaskConical className="h-4 w-4 text-[#0B3B32] dark:text-emerald-400" />
+      <div className="rounded-2xl border border-[#E6ECE9] bg-white p-5 text-xs space-y-3 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
+        <div className="flex items-center gap-2 font-extrabold text-[#0E1F19] dark:text-white">
+          <FlaskConical className="h-4 w-4 text-[#0B875B] dark:text-emerald-400" />
           Send a test to my own number
         </div>
         {data?.adminTestConfigured ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex cursor-pointer items-center gap-2 text-[#34423B] dark:text-slate-300">
+            <label className="flex cursor-pointer items-center gap-2 text-[#455A50] dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={confirmTestSend}
                 onChange={(e) => setConfirmTestSend(e.target.checked)}
-                className="accent-[#0B3B32] dark:accent-emerald-500"
+                className="accent-[#0B875B] dark:accent-[#00C471]"
               />
               Send the selected draw to your configured admin test WhatsApp number.
             </label>
@@ -584,15 +584,15 @@ export function WhatsappManualSendCenter({
               type="button"
               disabled={!confirmTestSend || testSending || !data?.selectedDraw?.hasHttpsPdf || !data?.senderConfigured}
               onClick={handleAdminTestSend}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B3B32] bg-white px-4 py-2 font-bold text-[#0B3B32] hover:bg-[#EDF6F2] disabled:opacity-40 dark:border-emerald-500/60 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#0B875B] bg-white px-4 text-xs font-semibold text-[#0B875B] hover:bg-[#EDF6F2] disabled:opacity-40 dark:border-[#00C471]/60 dark:bg-[#13221C] dark:text-[#5CE8A7] dark:hover:bg-[#1A2D25]"
             >
               {testSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               Send test
             </button>
           </div>
         ) : (
-          <p className="text-[#5F6B66] dark:text-slate-400">
-            Not set up yet. Add <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-slate-800">ADMIN_WHATSAPP_TEST_NUMBER</code> in your server settings to test sends on your own phone.
+          <p className="text-[#6B7F76] dark:text-slate-400">
+            Not set up yet. Add <code className="rounded bg-[#EEF3F0] px-1.5 py-0.5 font-mono text-[11px] dark:bg-[#13221C]">ADMIN_WHATSAPP_TEST_NUMBER</code> in your server settings to test sends on your own phone.
           </p>
         )}
       </div>

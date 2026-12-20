@@ -248,16 +248,16 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Password Change Card */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-7 space-y-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
+        <div className="lg:col-span-2 rounded-2xl border border-[#E6ECE9] bg-white p-6 sm:p-7 space-y-5 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0B3B32]/10 text-[#0B3B32] dark:bg-emerald-500/20 dark:text-emerald-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
               <KeyRound className="w-5 h-5" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
                 Change Your Password
               </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[#6B7F76] dark:text-[#8BA399]">
                 Use a memorable password that is at least {minLength} characters long.
               </p>
             </div>
@@ -265,7 +265,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
 
           {feedback && (
             <div
-              className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm font-medium ${
+              className={`flex items-start gap-2.5 rounded-lg border p-3.5 text-sm font-medium ${
                 feedback.type === 'success'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
                   : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
@@ -285,7 +285,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
             <div>
               <label
                 htmlFor="admin-current-password"
-                className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5"
+                className="block text-[12px] font-semibold text-[#172821] dark:text-slate-200 mb-1.5"
               >
                 Current password
               </label>
@@ -298,12 +298,12 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter your current password"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B3B32] focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-[#D7E0DC] bg-white px-4 py-2.5 pr-11 text-[13px] text-[#0E1F19] placeholder:text-slate-400 focus:border-[#0B875B] focus:outline-hidden focus:ring-2 focus:ring-[#0B875B]/20 dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCurrent((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#6B7F76] hover:bg-[#EAF1EE] dark:text-[#8BA399] dark:hover:bg-[#14231D]"
                   aria-label={showCurrent ? 'Hide password' : 'Show password'}
                 >
                   {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -314,7 +314,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
             <div>
               <label
                 htmlFor="admin-new-password"
-                className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5"
+                className="block text-[12px] font-semibold text-[#172821] dark:text-slate-200 mb-1.5"
               >
                 New password
               </label>
@@ -328,12 +328,12 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder={`Type at least ${minLength} characters`}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B3B32] focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-[#D7E0DC] bg-white px-4 py-2.5 pr-11 text-[13px] text-[#0E1F19] placeholder:text-slate-400 focus:border-[#0B875B] focus:outline-hidden focus:ring-2 focus:ring-[#0B875B]/20 dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNew((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#6B7F76] hover:bg-[#EAF1EE] dark:text-[#8BA399] dark:hover:bg-[#14231D]"
                   aria-label={showNew ? 'Hide password' : 'Show password'}
                 >
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -343,7 +343,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
                 className={`mt-1.5 text-xs ${
                   hasMinLength
                     ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                    : 'text-slate-500 dark:text-slate-400'
+                    : 'text-[#6B7F76] dark:text-[#8BA399]'
                 }`}
               >
                 {hasMinLength
@@ -355,7 +355,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
             <div>
               <label
                 htmlFor="admin-confirm-password"
-                className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5"
+                className="block text-[12px] font-semibold text-[#172821] dark:text-slate-200 mb-1.5"
               >
                 Type new password again
               </label>
@@ -369,12 +369,12 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat your new password"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B3B32] focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-[#D7E0DC] bg-white px-4 py-2.5 pr-11 text-[13px] text-[#0E1F19] placeholder:text-slate-400 focus:border-[#0B875B] focus:outline-hidden focus:ring-2 focus:ring-[#0B875B]/20 dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#6B7F76] hover:bg-[#EAF1EE] dark:text-[#8BA399] dark:hover:bg-[#14231D]"
                   aria-label={showConfirm ? 'Hide password' : 'Show password'}
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -397,7 +397,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#0B3B32] px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#082c25] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="inline-flex w-full sm:w-auto h-10 items-center justify-center gap-2 rounded-lg bg-[#0B875B] px-6 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#096F4B] disabled:opacity-50"
               >
                 {submitting ? (
                   <>
@@ -417,11 +417,11 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
 
         {/* Right Side: Account Summary + Theme */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+          <div className="rounded-2xl border border-[#E6ECE9] bg-white p-6 space-y-4 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
+            <h3 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
               Theme
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#6B7F76] dark:text-[#8BA399]">
               Choose how the admin panel looks on this device. This does not change the public website.
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -439,10 +439,10 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
                     type="button"
                     onClick={() => onChangeTheme(id)}
                     aria-pressed={active}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-bold transition-all ${
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-lg border px-3 py-3 text-xs font-bold transition-all ${
                       active
-                        ? 'border-[#0B3B32] bg-[#0B3B32] text-white dark:border-emerald-500 dark:bg-emerald-600'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+                        ? 'border-[#0B875B] bg-[#0B875B] text-white dark:border-[#00C471] dark:bg-[#0B875B]'
+                        : 'border-[#E6ECE9] bg-[#F4F7F6] text-[#4E635A] hover:bg-[#EAF1EE] dark:border-[#243B32] dark:bg-[#0B1411] dark:text-slate-300 dark:hover:bg-[#14231D]'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -453,45 +453,45 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 space-y-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/[0.08] dark:bg-[#0E1513]">
+          <div className="rounded-2xl border border-[#E6ECE9] bg-white p-6 space-y-3 shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]">
             <div className="flex items-center gap-2.5">
-              <UserCheck className="w-4 h-4 text-[#0B3B32] dark:text-emerald-400" />
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <UserCheck className="w-4 h-4 text-[#0B875B] dark:text-emerald-400" />
+              <h3 className="text-sm font-extrabold text-[#0E1F19] dark:text-white">
                 Your Login Info
               </h3>
             </div>
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500 dark:text-slate-400">Username</dt>
-                <dd className="font-bold text-slate-900 dark:text-white">{username}</dd>
+                <dt className="text-[#6B7F76] dark:text-[#8BA399]">Username</dt>
+                <dd className="font-bold text-[#0E1F19] dark:text-white">{username}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500 dark:text-slate-400">Password type</dt>
-                <dd className="font-semibold text-right text-slate-900 dark:text-white">
+                <dt className="text-[#6B7F76] dark:text-[#8BA399]">Password type</dt>
+                <dd className="font-semibold text-right text-[#0E1F19] dark:text-white">
                   {statusLoading ? 'Checking...' : passwordSourceLabel}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500 dark:text-slate-400">Last changed</dt>
-                <dd className="font-semibold text-right text-slate-900 dark:text-white">
+                <dt className="text-[#6B7F76] dark:text-[#8BA399]">Last changed</dt>
+                <dd className="font-semibold text-right text-[#0E1F19] dark:text-white">
                   {statusLoading ? 'Checking...' : formatDateTime(accountInfo?.rotatedAt)}
                 </dd>
               </div>
             </dl>
 
             {accountInfo?.source === 'database' && accountInfo?.envConfigured && (
-              <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="border-t border-slate-100 pt-3 dark:border-[#1D3029]">
                 {!confirmReset ? (
                   <button
                     type="button"
                     onClick={() => setConfirmReset(true)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#D7E0DC] px-3 py-2 text-xs font-semibold text-[#4E635A] hover:bg-[#F4F7F6] dark:border-[#243B32] dark:text-slate-300 dark:hover:bg-[#14231D]"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Go back to server password</span>
                   </button>
                 ) : (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2 dark:border-amber-800 dark:bg-amber-950/40">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2 dark:border-amber-800 dark:bg-amber-950/40">
                     <p className="text-xs text-amber-900 dark:text-amber-200">
                       Switch back to your original server password?
                     </p>
@@ -508,7 +508,7 @@ export const AdminAccountSecurityPanel: React.FC<AdminAccountSecurityPanelProps>
                         type="button"
                         onClick={() => setConfirmReset(false)}
                         disabled={resetting}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        className="rounded-lg border border-[#D7E0DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#4E635A] dark:border-[#243B32] dark:bg-[#101B17] dark:text-slate-200"
                       >
                         Cancel
                       </button>

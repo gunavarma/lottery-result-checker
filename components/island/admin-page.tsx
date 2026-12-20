@@ -3,7 +3,6 @@ import { withProviders } from '@/components/with-providers';
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
@@ -329,6 +328,20 @@ export default function AdminPage({
     void loadOverviewWhatsapp();
   }, [loadData, loadOverviewWhatsapp]);
 
+  // Shared admin design primitives. Every screen uses the same card, field and
+  // label treatment so the panel feels like one product from end to end.
+  const adminCard =
+    'rounded-2xl border border-[#E6ECE9] bg-white shadow-[0_2px_10px_rgba(8,28,21,0.03)] dark:border-[#1D3029] dark:bg-[#101B17]';
+  const adminField =
+    'w-full rounded-lg border border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2.5 text-xs text-[#0E1F19] placeholder:text-[#6B7F76]/70 focus:border-[#0B875B] focus:bg-white focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]';
+  const adminLabel =
+    'block text-[11px] font-semibold text-[#4E635A] dark:text-[#A6BEB3]';
+  const publishedDrawCount = draws.filter((d: any) => d.status === 'PUBLISHED').length;
+  const totalWinningNumbers = draws.reduce(
+    (sum: number, d: any) => sum + Number(d.numberCount || 0),
+    0,
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
@@ -422,7 +435,7 @@ export default function AdminPage({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F6F8F7] text-[#111816] transition-colors dark:bg-[#090E0D] dark:text-[#ECF3EE]">
+    <div className="flex min-h-screen bg-[#F2F6F4] text-[#0E1F19] transition-colors dark:bg-[#0B1411] dark:text-[#ECF3EE]">
       <AdminSidebar
         activeSection={activeTab}
         whatsappSubTab={whatsappSubTab}
@@ -442,77 +455,100 @@ export default function AdminPage({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Command Bar */}
-        <header className="sticky top-0 z-30 h-16 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#0C1311]/80">
-          <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-5 sm:px-8">
+        {/* Reference-Inspired Greeting Top Header */}
+        <header className="sticky top-0 z-30 border-b border-[#E6ECE9] bg-white/95 backdrop-blur-md dark:border-[#1D3029] dark:bg-[#0E1814]/95">
+          <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:bg-slate-50 lg:hidden dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D7E0DC] bg-white text-[#172821] hover:bg-[#F4F7F6] lg:hidden dark:border-[#243B32] dark:bg-[#13221C] dark:text-slate-200"
                 aria-label="Open admin sidebar"
               >
                 <Menu className="h-4 w-4" />
               </button>
               <div className="min-w-0">
-                <h1 className="truncate text-[17px] sm:text-[18px] font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-                  {activeMeta.title}
+                <h1 className="truncate text-[18px] sm:text-[20px] font-medium tracking-tight text-[#4E635A] dark:text-[#A6BEB3] leading-tight">
+                  {activeTab === 'overview' ? (
+                    <>
+                      Welcome back,{' '}
+                      <strong className="font-extrabold text-[#0E1F19] dark:text-white">
+                        {username}!
+                      </strong>
+                    </>
+                  ) : (
+                    <strong className="font-extrabold text-[#0E1F19] dark:text-white">
+                      {activeMeta.title}
+                    </strong>
+                  )}
                 </h1>
-                <p className="hidden sm:block truncate text-[12px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-                  {activeMeta.subtitle}
+                <p className="hidden sm:block truncate text-[12px] text-[#6B7F76] dark:text-[#8BA399] mt-0.5">
+                  {activeTab === 'overview'
+                    ? 'Nice to see you again — here is your KeralaDraws summary.'
+                    : activeMeta.subtitle}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleSelectSection('entry')}
+                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E9F6F0] px-4 text-[12px] font-bold text-[#0B875B] transition-colors hover:bg-[#D6EFE4] dark:bg-[#0B875B]/20 dark:text-[#5CE8A7] dark:hover:bg-[#0B875B]/30"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Result</span>
+              </button>
+
+              <div className="hidden md:flex items-center gap-2.5 pl-2 border-l border-[#E6ECE9] dark:border-[#1D3029]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B875B] text-xs font-extrabold text-white shadow-xs">
+                  {(username || 'AD').slice(0, 2).toUpperCase()}
+                </span>
+                <div className="leading-tight">
+                  <p className="text-[12px] font-bold text-[#0E1F19] dark:text-white">{username}</p>
+                  <p className="text-[11px] text-[#6B7F76] dark:text-[#8BA399]">Administrator</p>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => handleChangeTheme(themeMode === 'dark' ? 'light' : 'dark')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 text-[12px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2F6F4] text-[#4E635A] transition-colors hover:bg-[#E4ECE8] dark:bg-[#13221C] dark:text-[#A6BEB3] dark:hover:bg-[#1A2D25]"
                 aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 title={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               >
-                {themeMode === 'dark' ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5 text-amber-400" />
-                    <span className="hidden sm:inline">Light</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5 text-slate-600" />
-                    <span className="hidden sm:inline">Dark</span>
-                  </>
-                )}
+                {themeMode === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectSection('security')}
-                className={`hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[12px] font-semibold transition-colors ${
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                   activeTab === 'security'
-                    ? 'border-[#0B3B32] bg-[#0B3B32] text-white shadow-sm shadow-[#0B3B32]/20 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200'
-                    : 'border-slate-200/80 bg-white text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]'
+                    ? 'bg-[#0B875B] text-white'
+                    : 'bg-[#F2F6F4] text-[#4E635A] hover:bg-[#E4ECE8] dark:bg-[#13221C] dark:text-[#A6BEB3] dark:hover:bg-[#1A2D25]'
                 }`}
+                aria-label="Password & Theme"
+                title="Password & Theme"
               >
-                <KeyRound className="h-3.5 w-3.5" />
-                <span>Password</span>
+                <KeyRound className="h-4 w-4" />
               </button>
 
               <button
                 type="button"
                 onClick={refreshAll}
                 disabled={loading}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 text-[12px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2F6F4] text-[#4E635A] transition-colors hover:bg-[#E4ECE8] disabled:opacity-50 dark:bg-[#13221C] dark:text-[#A6BEB3] dark:hover:bg-[#1A2D25]"
+                aria-label="Refresh data"
                 title="Refresh dashboard data"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span className="hidden md:inline">Refresh</span>
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-[#0B875B]' : ''}`} />
               </button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-5 py-7 sm:px-8 space-y-6">
+        <main className="mx-auto w-full max-w-[1380px] flex-1 px-5 py-6 sm:px-7 space-y-5">
           <p className="text-xs text-slate-500 sm:hidden dark:text-slate-400">
             {activeMeta.subtitle}
           </p>
@@ -534,7 +570,7 @@ export default function AdminPage({
             <div
               className={`p-4 rounded-2xl text-xs flex items-start gap-3 border ${
                 message.type === 'success'
-                  ? 'bg-[#16845B]/10 text-[#16845B] border-[#16845B]/20 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                  ? 'bg-[#096F4B]/10 text-[#096F4B] border-[#096F4B]/20 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
                   : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/60'
               }`}
             >
@@ -577,445 +613,518 @@ export default function AdminPage({
               onUnauthorized={sendToLogin}
             />
           ) : activeTab === 'entry' ? (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-          {/* Main Entry Form */}
-          <div className="xl:col-span-2 space-y-6">
-            {/* Lottery Selection */}
-            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
-                  1
-                </span>
-                <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-white">
-                  <span>Pick Lottery Scheme</span>
-                </h2>
-              </div>
-              <select
-                value={selectedLotteryId}
-                onChange={(e) => setSelectedLotteryId(e.target.value)}
-                className="w-full bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-4 py-3 text-sm text-[#17201D] focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] font-medium dark:bg-slate-950/70 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-              >
-                {lotteries.map((l: any) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name} ({l.code}) — {l.drawDay} {l.isBumper ? '• Bumper' : ''}
-                  </option>
-                ))}
-              </select>
-              {selectedLottery && (
-                <div className="flex gap-4 text-xs text-[#68736E] font-medium dark:text-slate-400">
-                  <span>Ticket: ₹{selectedLottery.ticketPrice}</span>
-                  <span>Draw: {selectedLottery.drawDay}</span>
-                  <span>Time: {selectedLottery.drawTime}</span>
-                </div>
-              )}
-            </div>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+              {/* Main entry form */}
+              <div className="space-y-6 xl:col-span-8">
+                {/* Step 1 — Scheme */}
+                <section className={`${adminCard} space-y-5 p-6`}>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[12px] font-extrabold text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                      1
+                    </span>
+                    <div>
+                      <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
+                        Pick Lottery Scheme
+                      </h2>
+                      <p className="text-xs text-[#6B7F76] dark:text-[#8BA399]">
+                        Choose which weekly or bumper draw to publish.
+                      </p>
+                    </div>
+                  </div>
+                  <select
+                    aria-label="Lottery scheme"
+                    value={selectedLotteryId}
+                    onChange={(e) => setSelectedLotteryId(e.target.value)}
+                    className={`${adminField} h-11 text-[13px] font-semibold`}
+                  >
+                    {lotteries.map((l: any) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name} ({l.code}) — {l.drawDay} {l.isBumper ? '• Bumper' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedLottery && (
+                    <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[#4E635A] dark:text-[#A6BEB3]">
+                      <span className="rounded-md border border-[#E6ECE9] bg-[#F4F7F6] px-2.5 py-1 dark:border-[#243B32] dark:bg-[#0B1411]">
+                        Ticket: ₹{selectedLottery.ticketPrice}
+                      </span>
+                      <span className="rounded-md border border-[#E6ECE9] bg-[#F4F7F6] px-2.5 py-1 dark:border-[#243B32] dark:bg-[#0B1411]">
+                        Draw: {selectedLottery.drawDay}
+                      </span>
+                      <span className="rounded-md border border-[#E6ECE9] bg-[#F4F7F6] px-2.5 py-1 dark:border-[#243B32] dark:bg-[#0B1411]">
+                        Time: {selectedLottery.drawTime}
+                      </span>
+                    </div>
+                  )}
+                </section>
 
-            {/* Draw Details */}
-            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
-                  2
-                </span>
-                <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-white">
-                  <span>Draw Number & Date</span>
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="font-bold text-[#17201D] text-xs block dark:text-slate-300">Draw Number</label>
-                  <input
-                    type="text"
-                    placeholder={selectedLottery ? `${selectedLottery.code}-XXX` : 'e.g. KN-638, SS-534'}
-                    value={drawNumber}
-                    onChange={(e) => setDrawNumber(e.target.value.toUpperCase())}
-                    className="w-full bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-3.5 py-2.5 text-xs text-[#17201D] font-mono font-bold focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] uppercase tracking-wider dark:bg-slate-950/70 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="font-bold text-[#17201D] text-xs block dark:text-slate-300">Draw Date</label>
-                  <input
-                    type="date"
-                    value={drawDate}
-                    onChange={(e) => setDrawDate(e.target.value)}
-                    className="w-full bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-3.5 py-2.5 text-xs text-[#17201D] font-mono focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-950/70 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="font-bold text-[#17201D] text-xs block dark:text-slate-300">Draw Time</label>
-                  <input
-                    type="text"
-                    placeholder="3:00 PM"
-                    value={drawTime}
-                    onChange={(e) => setDrawTime(e.target.value)}
-                    className="w-full bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-3.5 py-2.5 text-xs text-[#17201D] font-mono font-bold focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-950/70 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="font-bold text-[#17201D] text-xs block dark:text-slate-300">Source URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://official-source.gov.in/..."
-                    value={sourceUrl}
-                    onChange={(e) => setSourceUrl(e.target.value)}
-                    className="w-full bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-3.5 py-2.5 text-xs text-[#17201D] focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-950/70 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-3 text-xs">
-                <label className="flex items-center gap-2 bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-3.5 py-2 cursor-pointer hover:bg-[#F1F4F2] transition-colors dark:bg-slate-950/70 dark:border-slate-700 dark:hover:bg-slate-800">
-                  <input
-                    type="radio"
-                    name="verification"
-                    value="OFFICIAL"
-                    checked={verificationLevel === 'OFFICIAL'}
-                    onChange={() => setVerificationLevel('OFFICIAL')}
-                    className="accent-[#0B3B32] dark:accent-emerald-500"
-                  />
-                  <span className="font-bold text-[#17201D] dark:text-slate-100">OFFICIAL</span>
-                  <span className="text-[#68736E] text-[10px] dark:text-slate-400">Certified draw</span>
-                </label>
-                <label className="flex items-center gap-2 bg-[#F7F7F4] border border-[#E2E7E3] rounded-xl px-3.5 py-2 cursor-pointer hover:bg-[#F1F4F2] transition-colors dark:bg-slate-950/70 dark:border-slate-700 dark:hover:bg-slate-800">
-                  <input
-                    type="radio"
-                    name="verification"
-                    value="PROVISIONAL"
-                    checked={verificationLevel === 'PROVISIONAL'}
-                    onChange={() => setVerificationLevel('PROVISIONAL')}
-                    className="accent-[#0B3B32] dark:accent-emerald-500"
-                  />
-                  <span className="font-bold text-[#17201D] dark:text-slate-100">PROVISIONAL</span>
-                  <span className="text-[#68736E] text-[10px] dark:text-slate-400">Pending confirmation</span>
-                </label>
-              </div>
-            </div>
+                {/* Step 2 — Draw details */}
+                <section className={`${adminCard} space-y-5 p-6`}>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[12px] font-extrabold text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                      2
+                    </span>
+                    <div>
+                      <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
+                        Draw Number &amp; Date
+                      </h2>
+                      <p className="text-xs text-[#6B7F76] dark:text-[#8BA399]">
+                        Match the details printed on the official result.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label className={adminLabel}>Draw Number</label>
+                      <input
+                        type="text"
+                        placeholder={selectedLottery ? `${selectedLottery.code}-XXX` : 'e.g. KN-638, SS-534'}
+                        value={drawNumber}
+                        onChange={(e) => setDrawNumber(e.target.value.toUpperCase())}
+                        className={`${adminField} font-mono font-bold uppercase tracking-wider`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className={adminLabel}>Draw Date</label>
+                      <input
+                        type="date"
+                        value={drawDate}
+                        onChange={(e) => setDrawDate(e.target.value)}
+                        className={`${adminField} font-mono`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className={adminLabel}>Draw Time</label>
+                      <input
+                        type="text"
+                        placeholder="3:00 PM"
+                        value={drawTime}
+                        onChange={(e) => setDrawTime(e.target.value)}
+                        className={`${adminField} font-mono font-bold`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className={adminLabel}>Source URL</label>
+                      <input
+                        type="url"
+                        placeholder="https://official-source.gov.in/..."
+                        value={sourceUrl}
+                        onChange={(e) => setSourceUrl(e.target.value)}
+                        className={adminField}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <span className={adminLabel}>Verification level</span>
+                    <div className="flex flex-wrap gap-3 text-xs">
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2 transition-colors hover:bg-[#EAF1EE] dark:border-[#243B32] dark:bg-[#0B1411] dark:hover:bg-[#14231D]">
+                        <input
+                          type="radio"
+                          name="verification"
+                          value="OFFICIAL"
+                          checked={verificationLevel === 'OFFICIAL'}
+                          onChange={() => setVerificationLevel('OFFICIAL')}
+                          className="accent-[#0B875B] dark:accent-[#00C471]"
+                        />
+                        <span className="font-bold text-[#0E1F19] dark:text-slate-100">OFFICIAL</span>
+                        <span className="text-[10px] text-[#6B7F76] dark:text-[#8BA399]">Certified draw</span>
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#D7E0DC] bg-[#F4F7F6] px-3.5 py-2 transition-colors hover:bg-[#EAF1EE] dark:border-[#243B32] dark:bg-[#0B1411] dark:hover:bg-[#14231D]">
+                        <input
+                          type="radio"
+                          name="verification"
+                          value="PROVISIONAL"
+                          checked={verificationLevel === 'PROVISIONAL'}
+                          onChange={() => setVerificationLevel('PROVISIONAL')}
+                          className="accent-[#0B875B] dark:accent-[#00C471]"
+                        />
+                        <span className="font-bold text-[#0E1F19] dark:text-slate-100">PROVISIONAL</span>
+                        <span className="text-[10px] text-[#6B7F76] dark:text-[#8BA399]">Pending confirmation</span>
+                      </label>
+                    </div>
+                  </div>
+                </section>
 
-            {/* Prize Tiers */}
-            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B3B32] text-xs font-extrabold text-white dark:bg-emerald-600">
-                    3
-                  </span>
-                  <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-white">
-                    <span>Prizes & Winning Numbers</span>
-                  </h2>
-                </div>
+                {/* Step 3 — Prizes */}
+                <section className={`${adminCard} space-y-5 p-6`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[12px] font-extrabold text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                        3
+                      </span>
+                      <div>
+                        <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
+                          Prizes &amp; Winning Numbers
+                        </h2>
+                        <p className="text-xs text-[#6B7F76] dark:text-[#8BA399]">
+                          Add every prize tier and its winning numbers.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={addPrizeTier}
+                      disabled={prizes.length >= 10}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#0B875B] bg-white px-3 text-xs font-semibold text-[#0B875B] transition-colors hover:bg-[#EDF6F2] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#00C471]/60 dark:bg-[#13221C] dark:text-[#5CE8A7] dark:hover:bg-[#1A2D25]"
+                      title="Add prize tier"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add tier
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {prizes.map((prize, prizeIdx) => (
+                      <div
+                        key={prizeIdx}
+                        className={`rounded-xl border p-4 transition-colors sm:p-5 ${
+                          prize.category.trim()
+                            ? 'border-[#E6ECE9] bg-[#F7FAF8] dark:border-[#1D3029] dark:bg-[#0B1411]'
+                            : 'border-dashed border-[#C5C9C3] bg-transparent dark:border-[#243B32]'
+                        }`}
+                      >
+                        <div className="mb-4 flex items-center justify-between">
+                          <span className="rounded-md bg-[#E9F6F0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                            Tier {prizeIdx + 1}
+                          </span>
+                          {prizes.length > 1 && (
+                            <button
+                              onClick={() => removePrizeTier(prizeIdx)}
+                              className="rounded-lg p-1.5 text-[#6B7F76] transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-30 dark:text-[#8BA399] dark:hover:bg-red-950/40"
+                              disabled={prizes.length <= 1}
+                              aria-label="Remove tier"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div className="space-y-1.5">
+                            <label className={adminLabel}>Category</label>
+                            <input
+                              type="text"
+                              placeholder="1st Prize"
+                              value={prize.category}
+                              onChange={(e) => updatePrize(prizeIdx, 'category', e.target.value)}
+                              className={`${adminField} bg-white font-bold dark:bg-[#101B17]`}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className={adminLabel}>Amount (₹)</label>
+                            <input
+                              type="number"
+                              placeholder="7000000"
+                              value={prize.amount}
+                              onChange={(e) => updatePrize(prizeIdx, 'amount', e.target.value)}
+                              className={`${adminField} bg-white font-mono font-bold dark:bg-[#101B17]`}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className={adminLabel}>Description</label>
+                            <input
+                              type="text"
+                              placeholder="FOR TICKETS ENDING WITH..."
+                              value={prize.description}
+                              onChange={(e) => updatePrize(prizeIdx, 'description', e.target.value)}
+                              className={`${adminField} bg-white dark:bg-[#101B17]`}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7F76] dark:text-[#8BA399]">
+                              Winning Numbers
+                            </span>
+                            <button
+                              onClick={() => addWinningNumber(prizeIdx)}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B875B] hover:underline dark:text-[#5CE8A7]"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Add number
+                            </button>
+                          </div>
+
+                          <div className="space-y-2">
+                            {prize.numbers.map((num: any, numIdx: number) => (
+                              <div
+                                key={numIdx}
+                                className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E6ECE9] bg-white px-3 py-2 text-xs dark:border-[#243B32] dark:bg-[#101B17]"
+                              >
+                                <input
+                                  type="text"
+                                  placeholder="PS"
+                                  maxLength={3}
+                                  value={num.series}
+                                  onChange={(e) => updateWinningNumber(prizeIdx, numIdx, 'series', e.target.value.toUpperCase())}
+                                  className="w-14 border-none bg-transparent text-center font-mono font-bold uppercase text-[#0E1F19] focus:outline-hidden focus:ring-0 dark:text-slate-100"
+                                />
+                                <span className="shrink-0 text-[#6B7F76] dark:text-slate-500">+</span>
+                                <input
+                                  type="text"
+                                  placeholder="6 digits"
+                                  maxLength={6}
+                                  value={num.number}
+                                  onChange={(e) => updateWinningNumber(prizeIdx, numIdx, 'number', e.target.value)}
+                                  className="w-20 border-none bg-transparent font-mono font-bold tracking-wider text-[#0E1F19] focus:outline-hidden focus:ring-0 dark:text-slate-100"
+                                />
+                                <span className="text-[10px] text-[#6B7F76] dark:text-slate-500">→</span>
+                                <input
+                                  type="text"
+                                  placeholder="PS 320327"
+                                  value={num.displayNumber}
+                                  onChange={(e) => updateWinningNumber(prizeIdx, numIdx, 'displayNumber', e.target.value)}
+                                  className={`${adminField} min-w-[130px] flex-1 py-1.5 font-mono font-bold tracking-wider`}
+                                />
+                                <button
+                                  onClick={() => removeWinningNumber(prizeIdx, numIdx)}
+                                  className="rounded-lg p-1.5 text-[#6B7F76] transition-colors hover:bg-red-50 hover:text-red-500 dark:text-[#8BA399] dark:hover:bg-red-950/40"
+                                  aria-label="Remove number"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
                 <button
-                  onClick={addPrizeTier}
-                  disabled={prizes.length >= 10}
-                  className="p-2 rounded-xl bg-[#0B3B32] text-white hover:bg-[#10201D] transition-colors disabled:opacity-40 disabled:cursor-not-allowed dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                  title="Add prize tier"
+                  onClick={handleSubmit}
+                  disabled={saving}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0B875B] px-6 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#096F4B] disabled:opacity-50 sm:w-auto"
                 >
-                  <Plus className="w-4 h-4" />
+                  {saving ? (
+                    <>
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>Publishing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      <span>Publish Result</span>
+                    </>
+                  )}
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {prizes.map((prize, prizeIdx) => (
-                  <div
-                    key={prizeIdx}
-                    className={`border rounded-2xl p-4 transition-colors ${
-                      prize.category.trim()
-                        ? 'border-[#E2E7E3] bg-[#F7F7F4] dark:border-slate-800 dark:bg-slate-950/60'
-                        : 'border-dashed border-[#C5C9C3] bg-transparent dark:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] font-tabular font-bold text-[#68736E] uppercase dark:text-slate-400">
-                        Tier {prizeIdx + 1}
-                      </span>
-                      {prizes.length > 1 && (
-                        <button
-                          onClick={() => removePrizeTier(prizeIdx)}
-                          className="p-1.5 rounded-lg text-[#68736E] hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-30 dark:text-slate-400 dark:hover:bg-red-950/40"
-                          disabled={prizes.length <= 1}
-                          aria-label="Remove tier"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                      <div className="space-y-1.5">
-                        <label className="font-bold text-[#17201D] text-[10px] block dark:text-slate-300">Category</label>
-                        <input
-                          type="text"
-                          placeholder="1st Prize"
-                          value={prize.category}
-                          onChange={(e) => updatePrize(prizeIdx, 'category', e.target.value)}
-                          className="w-full bg-white border border-[#E2E7E3] rounded-xl px-3 py-2 text-xs text-[#17201D] font-bold focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="font-bold text-[#17201D] text-[10px] block dark:text-slate-300">Amount (₹)</label>
-                        <input
-                          type="number"
-                          placeholder="70,00,000"
-                          value={prize.amount}
-                          onChange={(e) => updatePrize(prizeIdx, 'amount', e.target.value)}
-                          className="w-full bg-white border border-[#E2E7E3] rounded-xl px-3 py-2 text-xs text-[#17201D] font-mono font-bold focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="font-bold text-[#17201D] text-[10px] block dark:text-slate-300">Description</label>
-                        <input
-                          type="text"
-                          placeholder="FOR TICKETS ENDING WITH..."
-                          value={prize.description}
-                          onChange={(e) => updatePrize(prizeIdx, 'description', e.target.value)}
-                          className="w-full bg-white border border-[#E2E7E3] rounded-xl px-3 py-2 text-xs text-[#17201D] focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Winning Numbers */}
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-[#68736E] uppercase tracking-wider dark:text-slate-400">
-                          Winning Numbers
-                        </span>
-                        <button
-                          onClick={() => addWinningNumber(prizeIdx)}
-                          className="text-[10px] font-bold text-[#0B3B32] hover:underline flex items-center gap-1 dark:text-emerald-300"
-                        >
-                          <Plus className="w-3 h-3" />
-                          Add number
-                        </button>
-                      </div>
-
-                      <div className="space-y-2">
-                        {prize.numbers.map((num: any, numIdx: number) => (
-                          <div
-                            key={numIdx}
-                            className="flex items-center gap-2 bg-white rounded-xl px-3 py-2 border border-[#E2E7E3] text-xs dark:bg-slate-900 dark:border-slate-700"
-                          >
-                            <input
-                              type="text"
-                              placeholder="PS"
-                              maxLength={3}
-                              value={num.series}
-                              onChange={(e) => updateWinningNumber(prizeIdx, numIdx, 'series', e.target.value.toUpperCase())}
-                              className="w-14 bg-transparent border-none text-[#17201D] font-mono font-bold text-center focus:outline-hidden focus:ring-0 uppercase dark:text-slate-100"
-                            />
-                            <span className="text-[#68736E] shrink-0 dark:text-slate-500">+</span>
-                            <input
-                              type="text"
-                              placeholder="6 digits"
-                              maxLength={6}
-                              value={num.number}
-                              onChange={(e) => updateWinningNumber(prizeIdx, numIdx, 'number', e.target.value)}
-                              className="w-20 bg-transparent border-none text-[#17201D] font-mono font-bold tracking-wider focus:outline-hidden focus:ring-0 dark:text-slate-100"
-                            />
-                            <span className="text-[#68736E] text-[10px] dark:text-slate-500">→</span>
-                            <input
-                              type="text"
-                              placeholder="PS 320327"
-                              value={num.displayNumber}
-                              onChange={(e) => updateWinningNumber(prizeIdx, numIdx, 'displayNumber', e.target.value)}
-                              className="flex-1 bg-[#F7F7F4] border border-[#E2E7E3] rounded-lg px-2.5 py-1.5 text-[#17201D] font-mono font-bold tracking-wider focus:outline-hidden focus:ring-2 focus:ring-[#0B3B32] dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-emerald-500"
-                            />
-                            <button
-                              onClick={() => removeWinningNumber(prizeIdx, numIdx)}
-                              className="p-1.5 rounded-lg text-[#68736E] hover:text-red-500 hover:bg-red-50 transition-colors dark:text-slate-400 dark:hover:bg-red-950/40"
-                              aria-label="Remove number"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+              {/* Entry sidebar */}
+              <div className="space-y-6 xl:col-span-4">
+                <div className={`${adminCard} space-y-4 p-6`}>
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                      <Calendar className="h-4 w-4" />
+                    </span>
+                    <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
+                      Entry Guide
+                    </h2>
                   </div>
-                ))}
-              </div>
-            </div>
+                  <ol className="space-y-3 text-xs text-[#6B7F76] dark:text-[#8BA399]">
+                    {[
+                      'Select the lottery scheme from the dropdown.',
+                      'Enter the draw number in the format CODE-NNN.',
+                      'Set the official draw date and time.',
+                      'Add each prize tier with its amount and winning numbers.',
+                      'Click Publish Result to save it to the database.',
+                    ].map((step, index) => (
+                      <li key={step} className="flex gap-3">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[10px] font-bold text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                          {index + 1}
+                        </span>
+                        <p className="leading-relaxed">{step}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
 
-            {/* Submit */}
-            <button
-              onClick={handleSubmit}
-              disabled={saving}
-              className="w-full bg-[#0B3B32] hover:bg-[#10201D] disabled:bg-[#68736E] text-white py-3.5 rounded-2xl font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 font-tabular dark:bg-emerald-600 dark:hover:bg-emerald-500"
-            >
-              {saving ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Publishing...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  <span>Publish Result</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Entry Sidebar */}
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-6 border border-[#E2E7E3] shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800">
-              <h2 className="text-sm font-extrabold text-[#17201D] flex items-center gap-2 dark:text-slate-100">
-                <Calendar className="w-4 h-4 text-[#C8A45D]" />
-                Entry Guide
-              </h2>
-              <div className="space-y-3 text-xs text-[#68736E] dark:text-slate-400">
-                <div className="flex gap-3">
-                  <span className="text-[#0B3B32] font-bold shrink-0 mt-0.5 dark:text-emerald-400">1.</span>
-                  <p>Select the lottery scheme from the dropdown.</p>
-                </div>
-                <div className="flex gap-3">
-                  <span className="text-[#0B3B32] font-bold shrink-0 mt-0.5 dark:text-emerald-400">2.</span>
-                  <p>Enter the draw number in the format <code className="bg-[#F7F7F4] px-1 rounded text-[10px] font-mono dark:bg-slate-800 dark:text-slate-200">CODE-NNN</code>.</p>
-                </div>
-                <div className="flex gap-3">
-                  <span className="text-[#0B3B32] font-bold shrink-0 mt-0.5 dark:text-emerald-400">3.</span>
-                  <p>Set the official draw date and time.</p>
-                </div>
-                <div className="flex gap-3">
-                  <span className="text-[#0B3B32] font-bold shrink-0 mt-0.5 dark:text-emerald-400">4.</span>
-                  <p>Add each prize tier with its amount and winning numbers.</p>
-                </div>
-                <div className="flex gap-3">
-                  <span className="text-[#0B3B32] font-bold shrink-0 mt-0.5 dark:text-emerald-400">5.</span>
-                  <p>Click <strong>Publish Result</strong> to save to the database.</p>
+                <div className={`${adminCard} space-y-4 p-6 text-xs`}>
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                    <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
+                      Verification Levels
+                    </h2>
+                  </div>
+                  <p className="leading-relaxed text-[#6B7F76] dark:text-[#8BA399]">
+                    <strong className="font-bold text-[#0E1F19] dark:text-white">OFFICIAL</strong> — Results are treated as certified and take priority over any pending provisional entries.
+                  </p>
+                  <p className="leading-relaxed text-[#6B7F76] dark:text-[#8BA399]">
+                    <strong className="font-bold text-[#0E1F19] dark:text-white">PROVISIONAL</strong> — Awaiting gazette confirmation. Provisional entries never overwrite an existing OFFICIAL record.
+                  </p>
                 </div>
               </div>
             </div>
-
-            <div className="bg-[#F7F7F4] rounded-2xl p-6 border border-[#E2E7E3] space-y-3 text-xs dark:bg-slate-900 dark:border-slate-800">
-              <div className="flex items-center gap-2 text-[#68736E] dark:text-slate-300">
-                <Clock className="w-3.5 h-3.5 text-[#C8A45D]" />
-                <span className="font-bold text-[#17201D] dark:text-slate-100">Verification Levels</span>
-              </div>
-              <p className="text-[#68736E] leading-relaxed dark:text-slate-400">
-                <strong className="text-slate-800 dark:text-slate-200">OFFICIAL</strong> — Results are treated as certified and take priority over any pending provisional entries.
-              </p>
-              <p className="text-[#68736E] leading-relaxed dark:text-slate-400">
-                <strong className="text-slate-800 dark:text-slate-200">PROVISIONAL</strong> — Awaiting gazette confirmation. Provisional entries never overwrite an existing OFFICIAL record.
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : activeTab === 'whatsapp' ? (
-        <WhatsappSubscriptionsPanel
-          onUnauthorized={sendToLogin}
-          initialSubTab={whatsappSubTab}
-          onSubTabChange={setWhatsappSubTab}
-        />
-      ) : (
-        /* History Tab */
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E7E3] pb-4 dark:border-slate-800">
-            <div>
-              <h2 className="text-lg font-extrabold text-[#17201D] dark:text-slate-100">
-                Recent Draw Records
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Showing {filteredDraws.length} of {draws.length} records
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={drawSearch}
-                  onChange={(e) => setDrawSearch(e.target.value)}
-                  placeholder="Filter draw number or code..."
-                  className="rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
-                />
-              </div>
-              <button
-                onClick={loadData}
-                disabled={loading}
-                className="p-2.5 rounded-xl bg-white border border-[#E2E7E3] hover:bg-[#F7F7F4] text-[#17201D] transition-colors disabled:opacity-40 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                title="Refresh"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0B3B32] dark:text-emerald-400' : ''}`} />
-              </button>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="bg-white rounded-3xl p-12 text-center border border-[#E2E7E3] space-y-3 dark:bg-slate-900/90 dark:border-slate-800">
-              <RefreshCw className="w-6 h-6 animate-spin text-[#0B3B32] mx-auto dark:text-emerald-400" />
-              <p className="text-xs text-[#68736E] dark:text-slate-400">Loading draw records...</p>
-            </div>
-          ) : filteredDraws.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 text-center border border-[#E2E7E3] space-y-4 dark:bg-slate-900/90 dark:border-slate-800">
-              <div className="w-12 h-12 rounded-2xl bg-[#F7F7F4] text-[#0B3B32] flex items-center justify-center mx-auto dark:bg-slate-800 dark:text-emerald-300">
-                <Database className="w-6 h-6 text-[#C8A45D]" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#17201D] dark:text-slate-100">
-                  {draws.length === 0 ? 'No Draw Records' : 'No Matching Draws'}
-                </h3>
-                <p className="text-xs text-[#68736E] max-w-sm mx-auto dark:text-slate-400">
-                  {draws.length === 0
-                    ? 'When you publish results manually, they will appear here for review.'
-                    : 'Clear the search filter or add a new draw entry.'}
-                </p>
-              </div>
-              <button
-                onClick={() => handleSelectSection('entry')}
-                className="mt-2 px-6 py-2.5 rounded-xl bg-[#0B3B32] text-white text-xs font-bold hover:bg-[#10201D] transition-colors dark:bg-emerald-600 dark:hover:bg-emerald-500"
-              >
-                <Plus className="w-4 h-4 inline mr-1.5" />
-                Enter New Result
-              </button>
-            </div>
+          ) : activeTab === 'whatsapp' ? (
+            <WhatsappSubscriptionsPanel
+              onUnauthorized={sendToLogin}
+              initialSubTab={whatsappSubTab}
+              onSubTabChange={setWhatsappSubTab}
+            />
           ) : (
-            <div className="space-y-3">
-              {filteredDraws.map((d: any) => (
-                <div
-                  key={d.id}
-                  className="bg-white rounded-2xl p-5 border border-[#E2E7E3] hover:border-[#0B3B32]/30 transition-colors shadow-xs dark:bg-slate-900/90 dark:border-slate-800 dark:hover:border-emerald-500/40"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono font-bold bg-[#F1F4F2] text-[#0B3B32] px-2 py-0.5 rounded border border-[#E2E7E3] dark:bg-slate-800 dark:text-emerald-300 dark:border-slate-700">
-                          {d.lottery?.code}
-                        </span>
-                        <span className="text-sm font-bold text-[#17201D] dark:text-slate-100">{d.lottery?.name}</span>
-                      </div>
-                      <div className="flex items-baseline gap-2 text-sm">
-                        <span className="text-lg font-black font-mono tracking-wider text-[#17201D] dark:text-slate-100">
-                          {d.drawNumber}
-                        </span>
-                        <span className="text-[#68736E] text-xs dark:text-slate-500">—</span>
-                        <span className="text-xs text-[#68736E] font-medium dark:text-slate-400">
-                          {d.drawDate && new Date(d.drawDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-[#68736E] dark:text-slate-400">
-                        <span className="font-tabular">{d.prizeCount} prize tiers</span>
-                        <span className="font-tabular">{d.numberCount} winning numbers</span>
-                        <span className={`px-2 py-0.5 rounded-full font-tabular ${
-                          d.status === 'PUBLISHED'
-                            ? 'bg-[#16845B]/10 text-[#16845B] dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : 'bg-[#F7F7F4] text-[#68736E] dark:bg-slate-800 dark:text-slate-300'
-                        }`}>
-                          {d.status}
-                        </span>
-                      </div>
+            /* History tab */
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className={`${adminCard} p-5`}>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7F76] dark:text-[#8BA399]">
+                    Total Draws
+                  </span>
+                  <p className="mt-2 text-2xl font-extrabold tracking-tight text-[#0E1F19] font-tabular dark:text-white">
+                    {loading && draws.length === 0 ? '—' : draws.length}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#6B7F76] dark:text-[#8BA399]">Saved draw records</p>
+                </div>
+                <div className={`${adminCard} p-5`}>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7F76] dark:text-[#8BA399]">
+                    Live Results
+                  </span>
+                  <p className="mt-2 text-2xl font-extrabold tracking-tight text-[#0B875B] font-tabular dark:text-[#5CE8A7]">
+                    {loading && draws.length === 0 ? '—' : publishedDrawCount}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#6B7F76] dark:text-[#8BA399]">Published and visible</p>
+                </div>
+                <div className={`${adminCard} p-5`}>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7F76] dark:text-[#8BA399]">
+                    Winning Numbers
+                  </span>
+                  <p className="mt-2 text-2xl font-extrabold tracking-tight text-[#0E1F19] font-tabular dark:text-white">
+                    {loading && draws.length === 0 ? '—' : totalWinningNumbers}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#6B7F76] dark:text-[#8BA399]">Across all saved draws</p>
+                </div>
+              </div>
+
+              {loading ? (
+                <div className={`${adminCard} space-y-3 p-12 text-center`}>
+                  <RefreshCw className="mx-auto h-6 w-6 animate-spin text-[#0B875B]" />
+                  <p className="text-xs text-[#6B7F76] dark:text-[#8BA399]">Loading draw records...</p>
+                </div>
+              ) : filteredDraws.length === 0 ? (
+                <div className={`${adminCard} space-y-4 p-12 text-center`}>
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E9F6F0] text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+                    <Database className="h-6 w-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold text-[#0E1F19] dark:text-white">
+                      {draws.length === 0 ? 'No Draw Records' : 'No Matching Draws'}
+                    </h3>
+                    <p className="mx-auto max-w-sm text-xs text-[#6B7F76] dark:text-[#8BA399]">
+                      {draws.length === 0
+                        ? 'When you publish results manually, they will appear here for review.'
+                        : 'Clear the search filter or add a new draw entry.'}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleSelectSection('entry')}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0B875B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#096F4B]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Enter New Result
+                  </button>
+                </div>
+              ) : (
+                <div className={`${adminCard} overflow-hidden`}>
+                  <div className="flex flex-col gap-3 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                      <h2 className="text-[15px] font-bold tracking-tight text-[#0E1F19] dark:text-white">
+                        Recent Draw Records
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[#6B7F76] dark:text-[#8BA399]">
+                        Showing {filteredDraws.length} of {draws.length} records
+                      </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#68736E] mt-1 shrink-0 dark:text-slate-500" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="relative min-w-[240px] flex-1 sm:flex-none">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7F76] dark:text-[#8BA399]" />
+                        <input
+                          type="search"
+                          value={drawSearch}
+                          onChange={(e) => setDrawSearch(e.target.value)}
+                          placeholder="Filter draw number or code..."
+                          className={`${adminField} h-9 py-0 pl-9`}
+                        />
+                      </label>
+                      <button
+                        onClick={loadData}
+                        disabled={loading}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#D7E0DC] bg-white text-[#4E635A] transition-colors hover:bg-[#F4F7F6] disabled:opacity-40 dark:border-[#243B32] dark:bg-[#13221C] dark:text-[#A6BEB3] dark:hover:bg-[#1A2D25]"
+                        title="Refresh"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#0B875B]' : ''}`} />
+                      </button>
+                      <button
+                        onClick={() => handleSelectSection('entry')}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0B875B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#096F4B]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Enter New Result
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-y border-[#E6ECE9] bg-[#F4F7F6] text-[11px] font-semibold text-[#6B7F76] dark:border-[#1D3029] dark:bg-[#0C1512] dark:text-[#8BA399]">
+                        <tr>
+                          <th className="px-6 py-3">Lottery</th>
+                          <th className="px-4 py-3">Draw Number</th>
+                          <th className="px-4 py-3">Draw Date</th>
+                          <th className="px-4 py-3">Prizes &amp; Numbers</th>
+                          <th className="px-6 py-3 text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EEF3F0] dark:divide-[#1D3029]">
+                        {filteredDraws.map((d: any) => (
+                          <tr key={d.id} className="transition-colors hover:bg-[#F7FAF8] dark:hover:bg-[#14231D]">
+                            <td className="px-6 py-3.5">
+                              <div className="flex items-center gap-2.5">
+                                <span className="inline-flex h-6 items-center rounded-md bg-[#E9F6F0] px-2 font-mono text-[11px] font-bold text-[#0B875B] dark:bg-[#132920] dark:text-[#5CE8A7]">
+                                  {d.lottery?.code}
+                                </span>
+                                <span className="text-[13px] font-semibold text-[#0E1F19] dark:text-white">
+                                  {d.lottery?.name}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 font-mono text-[13px] font-bold text-[#0E1F19] dark:text-white">
+                              {d.drawNumber}
+                            </td>
+                            <td className="px-4 py-3.5 text-[12px] text-[#6B7F76] dark:text-[#8BA399]">
+                              {d.drawDate
+                                ? new Date(d.drawDate).toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-3.5 text-[12px] text-[#6B7F76] font-tabular dark:text-[#8BA399]">
+                              {d.prizeCount} tiers · {d.numberCount} numbers
+                            </td>
+                            <td className="px-6 py-3.5 text-right">
+                              <span
+                                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                                  d.status === 'PUBLISHED'
+                                    ? 'bg-emerald-50 text-[#0B875B] dark:bg-emerald-500/15 dark:text-[#5CE8A7]'
+                                    : 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                                }`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${d.status === 'PUBLISHED' ? 'bg-[#00C471]' : 'bg-amber-500'}`} />
+                                {d.status === 'PUBLISHED' ? 'Live' : d.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-              ))}
+              )}
             </div>
           )}
-
-          <button
-            onClick={() => handleSelectSection('entry')}
-            className="w-full py-3.5 rounded-2xl bg-[#0B3B32] text-white text-sm font-bold hover:bg-[#10201D] transition-colors flex items-center justify-center gap-2 font-tabular dark:bg-emerald-600 dark:hover:bg-emerald-500"
-          >
-            <Plus className="w-4 h-4" />
-            Enter New Result
-          </button>
-        </div>
-      )}
         </main>
       </div>
     </div>

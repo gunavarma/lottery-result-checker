@@ -109,15 +109,17 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
       aria-modal="true"
       aria-labelledby="add-manual-subscriber-title"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E7E3] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E2E7E3] bg-[#0B3B32] px-5 py-4 text-white dark:border-slate-800 dark:bg-slate-950">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E6ECE9] bg-white shadow-2xl dark:border-[#1D3029] dark:bg-[#101B17]">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E6ECE9] bg-white/95 px-5 py-4 text-[#0E1F19] backdrop-blur-md dark:border-[#1D3029] dark:bg-[#101B17]/95 dark:text-white">
           <div className="flex items-center gap-2.5">
-            <UserPlus className="h-5 w-5 text-[#F0D58E]" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E9F6F0] text-[#0B875B] dark:bg-[#0B875B]/20 dark:text-[#00C471]">
+              <UserPlus className="h-4 w-4" />
+            </span>
             <div>
-              <h3 id="add-manual-subscriber-title" className="text-base font-extrabold">
+              <h3 id="add-manual-subscriber-title" className="text-base font-extrabold tracking-tight">
                 Add Subscriber Manually
               </h3>
-              <p className="text-xs text-white/80">
+              <p className="text-xs text-[#6B7F76] dark:text-[#8BA399]">
                 Marked as Manual — no Razorpay subscription ID attached.
               </p>
             </div>
@@ -125,7 +127,7 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-white/20 p-1.5 text-white hover:bg-white/10"
+            className="rounded-full border border-[#D7E0DC] p-1.5 text-[#4E635A] hover:bg-[#F4F7F6] dark:border-[#243B32] dark:text-[#A6BEB3] dark:hover:bg-[#13221C]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -138,17 +140,17 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-base font-extrabold text-[#17201D] dark:text-white">
+              <h4 className="text-base font-extrabold text-[#0E1F19] dark:text-white">
                 Manual subscriber added
               </h4>
-              <p className="text-xs text-[#5F6B66] dark:text-slate-400">
-                Saved <strong className="font-mono text-[#17201D] dark:text-slate-200">{createdMaskedPhone}</strong> with encrypted phone storage and recorded consent.
+              <p className="text-xs text-[#6B7F76] dark:text-slate-400">
+                Saved <strong className="font-mono text-[#0E1F19] dark:text-slate-200">{createdMaskedPhone}</strong> with encrypted phone storage and recorded consent.
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl bg-[#0B3B32] px-5 py-2 text-sm font-bold text-white hover:bg-[#16845B] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="rounded-xl bg-[#0B875B] px-5 py-2 text-sm font-bold text-white hover:bg-[#096F4B] dark:bg-[#0B875B] dark:hover:bg-[#0FA16D]"
             >
               Done
             </button>
@@ -166,7 +168,7 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
             )}
 
             <label className="block space-y-1">
-              <span className="font-bold text-[#17201D] dark:text-slate-200">
+              <span className="font-bold text-[#0E1F19] dark:text-slate-200">
                 WhatsApp number (with country code) <span className="text-rose-600">*</span>
               </span>
               <input
@@ -175,17 +177,17 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+919876543210"
-                className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2.5 font-mono text-sm text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2.5 font-mono text-sm text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
               />
-              <span className="block text-[11px] text-[#5F6B66] dark:text-slate-400">
+              <span className="block text-[11px] text-[#6B7F76] dark:text-slate-400">
                 Stored encrypted at rest and hidden by default after saving.
               </span>
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="font-bold text-[#17201D] dark:text-slate-200">
-                  Subscriber name <span className="font-normal text-[#68736E]">(optional)</span>
+                <span className="font-bold text-[#0E1F19] dark:text-slate-200">
+                  Subscriber name <span className="font-normal text-[#6B7F76]">(optional)</span>
                 </span>
                 <input
                   type="text"
@@ -193,13 +195,13 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Customer name"
-                  className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2 text-xs text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="font-bold text-[#17201D] dark:text-slate-200">
-                  Email <span className="font-normal text-[#68736E]">(optional)</span>
+                <span className="font-bold text-[#0E1F19] dark:text-slate-200">
+                  Email <span className="font-normal text-[#6B7F76]">(optional)</span>
                 </span>
                 <input
                   type="email"
@@ -207,14 +209,14 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2 text-xs text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="font-bold text-[#17201D] dark:text-slate-200">
+                <span className="font-bold text-[#0E1F19] dark:text-slate-200">
                   Subscription start date <span className="text-rose-600">*</span>
                 </span>
                 <input
@@ -222,12 +224,12 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2 text-xs text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="font-bold text-[#17201D] dark:text-slate-200">
+                <span className="font-bold text-[#0E1F19] dark:text-slate-200">
                   Paid-through date <span className="text-rose-600">*</span>
                 </span>
                 <input
@@ -236,14 +238,14 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
                   value={paidThroughDate}
                   min={startDate}
                   onChange={(e) => setPaidThroughDate(e.target.value)}
-                  className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                  className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2 text-xs text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
                 />
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="font-bold text-[#17201D] dark:text-slate-200">
-                Admin note <span className="font-normal text-[#68736E]">(optional)</span>
+              <span className="font-bold text-[#0E1F19] dark:text-slate-200">
+                Admin note <span className="font-normal text-[#6B7F76]">(optional)</span>
               </span>
               <textarea
                 rows={2}
@@ -251,35 +253,35 @@ export function AddManualSubscriberModal({ onClose, onUnauthorized, onCreated }:
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
                 placeholder="e.g. Paid via UPI directly on 20 Dec"
-                className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3 py-2 text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                className="w-full rounded-xl border border-[#D7E0DC] bg-[#F4F7F6] px-3 py-2 text-xs text-[#0E1F19] focus:border-[#0B875B] focus:outline-hidden dark:border-[#243B32] dark:bg-[#0B1411] dark:text-white dark:focus:border-[#00C471]"
               />
             </label>
 
-            <label className="flex items-start gap-2.5 rounded-xl border border-[#DCE7DF] bg-[#F7FAF8] p-3 cursor-pointer dark:border-slate-700 dark:bg-slate-950">
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#D7E0DC] bg-[#F7FAF8] p-3 cursor-pointer dark:border-[#243B32] dark:bg-[#0B1411]">
               <input
                 type="checkbox"
                 checked={explicitConsent}
                 onChange={(e) => setExplicitConsent(e.target.checked)}
-                className="mt-0.5 accent-[#0B3B32] dark:accent-emerald-500"
+                className="mt-0.5 accent-[#0B875B] dark:accent-[#00C471]"
               />
-              <span className="text-xs leading-relaxed text-[#17201D] dark:text-slate-200">
+              <span className="text-xs leading-relaxed text-[#0E1F19] dark:text-slate-200">
                 <strong>Required:</strong> I confirm this customer explicitly agreed to receive WhatsApp lottery result messages and can opt out at any time.
               </span>
             </label>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E7E3] dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6ECE9] dark:border-[#1D3029]">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="rounded-xl border border-[#D8E0DB] bg-white px-4 py-2 font-bold text-[#17201D] hover:bg-[#F7F7F4] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="rounded-lg border border-[#D7E0DC] bg-white px-4 py-2 font-bold text-[#0E1F19] hover:bg-[#F4F7F6] disabled:opacity-50 dark:border-[#243B32] dark:bg-[#13221C] dark:text-[#D5E6DE] dark:hover:bg-[#1A2D25]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3B32] px-5 py-2 font-bold text-white hover:bg-[#16845B] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B875B] px-5 py-2 font-bold text-white hover:bg-[#096F4B] disabled:opacity-50 dark:bg-[#0B875B] dark:hover:bg-[#0FA16D]"
               >
                 {submitting ? (
                   <>

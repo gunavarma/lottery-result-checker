@@ -59,23 +59,23 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 }) => {
   const initials = (username || 'AD').slice(0, 2).toUpperCase();
 
+  // Reference-inspired ultra-minimal dark sidebar: no noisy active boxes,
+  // clean bright green icon + label highlight on the active item.
   const navItemClass = (isActive: boolean, compact: boolean) =>
-    `group relative flex h-10 w-full items-center gap-3 rounded-xl text-left text-[13px] font-medium transition-all duration-150 ${
-      compact ? 'justify-center px-0' : 'px-3.5'
+    `group relative flex h-10 items-center gap-3.5 text-left text-[13px] transition-colors duration-150 ${
+      compact
+        ? 'mx-auto w-10 justify-center rounded-lg px-0'
+        : 'mx-3 w-[calc(100%-24px)] rounded-lg px-3.5'
     } ${
       isActive
-        ? 'bg-[#0B3B32] text-white font-semibold shadow-sm shadow-[#0B3B32]/20 dark:bg-emerald-500/15 dark:text-emerald-200 dark:ring-1 dark:ring-inset dark:ring-emerald-500/30 dark:shadow-none'
-        : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-slate-100'
+        ? 'text-[#00C471] font-semibold'
+        : 'text-[#8F9E96] font-normal hover:bg-white/[0.04] hover:text-white'
     }`;
 
-  const renderBadge = (value: number | string, active: boolean, tone: 'neutral' | 'emerald' = 'neutral') => (
+  const renderBadge = (value: number | string, active: boolean) => (
     <span
-      className={`ml-auto inline-flex h-5 min-w-[22px] items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-semibold font-tabular ${
-        active
-          ? 'bg-white/20 text-white dark:bg-emerald-400/20 dark:text-emerald-200'
-          : tone === 'emerald'
-            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20'
-            : 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300'
+      className={`ml-auto text-[11px] font-mono font-semibold font-tabular ${
+        active ? 'text-[#00C471]' : 'text-[#67776F]'
       }`}
     >
       {value}
@@ -86,36 +86,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     const compact = collapsed && !isMobileDrawer;
 
     return (
-      <div className="flex h-full flex-col justify-between bg-white dark:bg-[#0C1311]">
-        {/* Brand Header */}
-        <div className="flex flex-col">
+      <div className="flex h-full flex-col justify-between bg-[#161B19] text-white">
+        {/* Top Wordmark — clean & borderless like the reference */}
+        <div>
           <div
-            className={`flex h-16 items-center border-b border-slate-200/80 dark:border-white/[0.07] ${
-              compact ? 'justify-center px-2' : 'justify-between px-4'
+            className={`flex h-20 items-center ${
+              compact ? 'justify-center px-2' : 'justify-between px-5'
             }`}
           >
-            <a
-              href="/admin"
-              className="flex items-center gap-3 min-w-0 group"
-              title="KeralaDraws Admin"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0B3B32] to-[#16654E] shadow-sm shadow-[#0B3B32]/25 ring-1 ring-inset ring-white/10">
-                <img src="/logo.svg" alt="" width="20" height="20" className="h-5 w-5" />
-              </span>
+            <a href="/admin" className="flex items-center gap-2.5 min-w-0" title="KeralaDraws Admin">
+              <img src="/logo.svg" alt="KeralaDraws" width="24" height="24" className="h-6 w-6 shrink-0" />
               {!compact && (
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[14px] font-bold tracking-tight text-slate-900 dark:text-white">
-                      KeralaDraws
-                    </span>
-                    <span className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-                      Pro
-                    </span>
-                  </div>
-                  <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Admin Console
-                  </span>
-                </div>
+                <span className="truncate text-[17px] font-extrabold tracking-tight text-white">
+                  Kerala<span className="text-[#F2C14E]">Draws</span>
+                </span>
               )}
             </a>
 
@@ -123,7 +107,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               <button
                 type="button"
                 onClick={onCloseMobile}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#8F9E96] hover:bg-white/10 hover:text-white"
                 aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
@@ -132,7 +116,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-[#67776F] transition-colors hover:bg-white/10 hover:text-white"
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
               >
@@ -142,11 +126,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </div>
 
           {compact && !isMobileDrawer && (
-            <div className="flex justify-center pt-3">
+            <div className="flex justify-center pb-2">
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/[0.08] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-[#8F9E96] hover:bg-white/10 hover:text-white"
                 aria-label="Expand sidebar"
                 title="Expand sidebar"
               >
@@ -155,9 +139,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             </div>
           )}
 
-          {/* Navigation */}
-          <nav aria-label="Admin navigation" className="space-y-6 px-3 py-5">
+          {/* Clean Minimal Navigation Groups */}
+          <nav aria-label="Admin navigation" className="space-y-6 pt-2 pb-6">
             <div className="space-y-1">
+              {!compact && (
+                <p className="px-5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5F6F67]">
+                  Admin Control
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => onSelectSection('overview')}
@@ -165,18 +154,17 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 title={compact ? 'Home' : undefined}
                 className={navItemClass(activeSection === 'overview', compact)}
               >
-                <Home className="h-[18px] w-[18px] shrink-0" />
+                <Home className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Home</span>}
               </button>
             </div>
 
             <div className="space-y-1">
               {!compact && (
-                <p className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">
-                  Lottery Results
+                <p className="px-5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5F6F67]">
+                  Results
                 </p>
               )}
-
               <button
                 type="button"
                 onClick={() => onSelectSection('entry')}
@@ -184,7 +172,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 title={compact ? 'Add a Result' : undefined}
                 className={navItemClass(activeSection === 'entry', compact)}
               >
-                <PlusCircle className="h-[18px] w-[18px] shrink-0" />
+                <PlusCircle className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Add a Result</span>}
               </button>
 
@@ -195,7 +183,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 title={compact ? 'Past Results' : undefined}
                 className={navItemClass(activeSection === 'history', compact)}
               >
-                <FileClock className="h-[18px] w-[18px] shrink-0" />
+                <FileClock className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Past Results</span>}
                 {!compact && renderBadge(drawCount, activeSection === 'history')}
               </button>
@@ -203,33 +191,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
             <div className="space-y-1">
               {!compact && (
-                <p className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">
-                  WhatsApp Alerts
+                <p className="px-5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5F6F67]">
+                  WhatsApp
                 </p>
               )}
-
               <button
                 type="button"
                 onClick={() => onSelectSection('whatsapp', 'directory')}
                 aria-current={
-                  activeSection === 'whatsapp' && whatsappSubTab === 'directory'
-                    ? 'page'
-                    : undefined
+                  activeSection === 'whatsapp' && whatsappSubTab === 'directory' ? 'page' : undefined
                 }
                 title={compact ? 'Customers' : undefined}
                 className={navItemClass(
                   activeSection === 'whatsapp' && whatsappSubTab === 'directory',
-                  compact
+                  compact,
                 )}
               >
-                <Users className="h-[18px] w-[18px] shrink-0" />
+                <Users className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Customers</span>}
                 {!compact &&
                   typeof activeSubscribers === 'number' &&
                   renderBadge(
                     activeSubscribers,
                     activeSection === 'whatsapp' && whatsappSubTab === 'directory',
-                    'emerald'
                   )}
               </button>
 
@@ -242,10 +226,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 title={compact ? 'Send Alert' : undefined}
                 className={navItemClass(
                   activeSection === 'whatsapp' && whatsappSubTab === 'send',
-                  compact
+                  compact,
                 )}
               >
-                <Send className="h-[18px] w-[18px] shrink-0" />
+                <Send className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Send Alert</span>}
               </button>
 
@@ -253,28 +237,25 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 type="button"
                 onClick={() => onSelectSection('whatsapp', 'deliveries')}
                 aria-current={
-                  activeSection === 'whatsapp' && whatsappSubTab === 'deliveries'
-                    ? 'page'
-                    : undefined
+                  activeSection === 'whatsapp' && whatsappSubTab === 'deliveries' ? 'page' : undefined
                 }
                 title={compact ? 'Message Log' : undefined}
                 className={navItemClass(
                   activeSection === 'whatsapp' && whatsappSubTab === 'deliveries',
-                  compact
+                  compact,
                 )}
               >
-                <MessageSquare className="h-[18px] w-[18px] shrink-0" />
+                <MessageSquare className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Message Log</span>}
               </button>
             </div>
 
             <div className="space-y-1">
               {!compact && (
-                <p className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">
-                  Account
+                <p className="px-5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5F6F67]">
+                  Settings
                 </p>
               )}
-
               <button
                 type="button"
                 onClick={() => onSelectSection('security')}
@@ -282,26 +263,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 title={compact ? 'Password & Theme' : undefined}
                 className={navItemClass(activeSection === 'security', compact)}
               >
-                <KeyRound className="h-[18px] w-[18px] shrink-0" />
+                <KeyRound className="h-[17px] w-[17px] shrink-0" />
                 {!compact && <span className="truncate">Password & Theme</span>}
                 {!compact && isDevFallback && (
-                  <span
-                    className="ml-auto inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
-                    title="Default local password is active"
-                  >
-                    <ShieldAlert className="h-3 w-3" />
-                    Setup
-                  </span>
+                  <ShieldAlert className="ml-auto h-3.5 w-3.5 text-amber-400" />
                 )}
               </button>
             </div>
           </nav>
         </div>
 
-        {/* Footer Controls */}
-        <div className="border-t border-slate-200/80 p-3 space-y-2.5 dark:border-white/[0.07]">
+        {/* Subtle Minimal Footer */}
+        <div className="border-t border-white/[0.06] px-4 py-4 space-y-3">
           {!compact ? (
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100/90 p-1 dark:bg-white/[0.04]">
+            <div className="flex items-center justify-between gap-1 rounded-full bg-white/[0.05] p-1">
               {(
                 [
                   { id: 'light', label: 'Light', Icon: Sun },
@@ -316,13 +291,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     type="button"
                     onClick={() => onChangeTheme(id)}
                     aria-pressed={selected}
-                    className={`flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium transition-all ${
+                    className={`flex h-7 flex-1 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
                       selected
-                        ? 'bg-white text-slate-900 font-semibold shadow-xs dark:bg-white/[0.12] dark:text-white'
-                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                        ? 'bg-[#00C471] text-[#081C15] font-bold'
+                        : 'text-[#8F9E96] hover:text-white'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-3 w-3" />
                     <span>{label}</span>
                   </button>
                 );
@@ -332,59 +307,48 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <button
               type="button"
               onClick={() => onChangeTheme(themeMode === 'dark' ? 'light' : 'dark')}
-              className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:text-slate-300 dark:hover:bg-white/[0.06]"
+              className="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[#8F9E96] hover:bg-white/10 hover:text-white"
               aria-label="Toggle dark mode"
-              title="Toggle dark mode"
             >
               {themeMode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           )}
 
-          <div
-            className={`flex items-center rounded-xl border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-white/[0.07] dark:bg-white/[0.03] ${
-              compact ? 'justify-center' : 'justify-between gap-2'
-            }`}
-          >
+          <div className={`flex items-center ${compact ? 'justify-center' : 'justify-between gap-2 px-1'}`}>
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0B3B32] to-[#16845B] text-[11px] font-bold text-white shadow-xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00C471]/20 text-[10px] font-bold text-[#00C471]">
                 {initials}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 dark:border-[#0C1311]" />
               </span>
               {!compact && (
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-slate-900 dark:text-white leading-tight">
-                    {username}
-                  </p>
-                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-                    Administrator
-                  </p>
-                </div>
+                <span className="truncate text-[12px] font-medium text-[#C5D1CA]">
+                  {username}
+                </span>
               )}
             </div>
 
             {!compact && (
-              <button
-                type="button"
-                onClick={onLogout}
-                disabled={loggingOut}
-                title="Sign out"
-                aria-label="Sign out"
-                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-medium text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-500/15 dark:hover:text-red-300"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex items-center gap-1">
+                <a
+                  href="/"
+                  title="View website"
+                  aria-label="View website"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-[#67776F] hover:bg-white/10 hover:text-white"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  disabled={loggingOut}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-[#67776F] hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
           </div>
-
-          {!compact && (
-            <a
-              href="/"
-              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white text-[12px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:bg-slate-50 dark:border-white/[0.08] dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/[0.05]"
-            >
-              <span>View Website</span>
-              <ExternalLink className="h-3.5 w-3.5 opacity-70" />
-            </a>
-          )}
         </div>
       </div>
     );
@@ -393,8 +357,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   return (
     <>
       <aside
-        className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0 border-r border-slate-200/80 transition-[width] duration-200 dark:border-white/[0.07] ${
-          collapsed ? 'lg:w-[76px]' : 'lg:w-[264px]'
+        className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0 transition-[width] duration-200 ${
+          collapsed ? 'lg:w-[72px]' : 'lg:w-[244px]'
         }`}
       >
         {renderSidebarContent(false)}
@@ -403,11 +367,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-[272px] max-w-[85vw] flex-col border-r border-slate-200 shadow-2xl dark:border-white/[0.08]">
+          <aside className="relative z-10 flex w-[264px] max-w-[85vw] flex-col shadow-2xl">
             {renderSidebarContent(true)}
           </aside>
         </div>

@@ -232,6 +232,14 @@ export function Footer({
                 {item.label}
               </Link>
             ))}
+            <a
+              href="/admin"
+              aria-label="Admin sign in"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C8A45D]/35 bg-white/5 px-3 py-1.5 font-semibold text-[#D8C28E] transition-colors hover:border-[#C8A45D]/70 hover:bg-white/10 hover:text-white"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Admin</span>
+            </a>
           </div>
         </div>
       </div>

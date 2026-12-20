@@ -64,16 +64,16 @@ const { title, subtitle = 'Operator console', hideHeader = false } = Astro.props
       })();
     </script>
   </head>
-  <body class="kd-admin min-h-screen bg-[#F6F8F7] text-[#111816] font-sans antialiased transition-colors duration-200 dark:bg-[#090E0D] dark:text-[#ECF3EE]">
+  <body class="kd-admin min-h-screen bg-[#F2F6F4] text-[#0E1F19] font-sans antialiased transition-colors duration-200 dark:bg-[#0B1411] dark:text-[#ECF3EE]">
     {
       !hideHeader && (
-        <header class="border-b border-[#1E3A32] bg-[#0B251F] text-white dark:border-[#1E3029] dark:bg-[#0D1814]">
+        <header class="border-b border-[#E6ECE9] bg-white/95 text-[#0E1F19] backdrop-blur-md dark:border-[#1D3029] dark:bg-[#0E1814]/95 dark:text-white">
           <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <a href="/admin" class="flex items-center gap-2.5">
-              <img src="/logo.svg" alt="KeralaDraws" width="32" height="32" class="h-8 w-8 rounded-lg bg-white/10 p-0.5" />
+              <img src="/logo.svg" alt="KeralaDraws" width="32" height="32" class="h-8 w-8 rounded-full bg-[#E9F6F0] p-1 dark:bg-[#13221C]" />
               <span class="leading-tight">
                 <span class="block text-sm font-extrabold tracking-tight">KeralaDraws</span>
-                <span class="block text-[10px] font-bold uppercase tracking-widest text-[#C8A45D]">
+                <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B875B] dark:text-[#00C471]">
                   {subtitle}
                 </span>
               </span>
@@ -83,7 +83,7 @@ const { title, subtitle = 'Operator console', hideHeader = false } = Astro.props
                 type="button"
                 id="admin-header-theme-toggle"
                 aria-label="Toggle dark mode"
-                class="rounded-lg border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white/90 transition-colors hover:bg-white/10"
+                class="rounded-full border border-[#D7E0DC] px-3 py-1.5 text-[11px] font-semibold text-[#4E635A] transition-colors hover:bg-[#F4F7F6] dark:border-[#243B32] dark:text-[#A6BEB3] dark:hover:bg-[#13221C]"
               >
                 Dark mode
               </button>
