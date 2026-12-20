@@ -54,6 +54,16 @@ type PreFlightResponse = {
   } | null;
 };
 
+type ActiveCustomerOption = {
+  id: string;
+  maskedPhone: string;
+  customerName: string | null;
+  source?: 'RAZORPAY' | 'MANUAL';
+  planName: string;
+  status: string;
+  eligible: boolean;
+};
+
 type Props = {
   initialMembershipId?: string | null;
   onClearInitialMembership: () => void;
@@ -76,6 +86,8 @@ export function WhatsappManualSendCenter({
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmTestSend, setConfirmTestSend] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [customersLoading, setCustomersLoading] = useState(false);
+  const [activeCustomers, setActiveCustomers] = useState<ActiveCustomerOption[]>([]);
   const [sending, setSending] = useState(false);
   const [testSending, setTestSending] = useState(false);
   const [data, setData] = useState<PreFlightResponse | null>(null);
@@ -124,6 +136,39 @@ export function WhatsappManualSendCenter({
   useEffect(() => {
     void loadPreflight();
   }, [loadPreflight]);
+
+  const loadActiveCustomers = useCallback(async () => {
+    setCustomersLoading(true);
+    try {
+      const response = await fetch(
+        '/api/admin/whatsapp-subscribers?status=ACTIVE&eligibility=ELIGIBLE&limit=100',
+        {
+          credentials: 'same-origin',
+          cache: 'no-store',
+        },
+      );
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      if (!response.ok) return;
+      const json = (await response.json()) as {
+        success?: boolean;
+        subscribers?: ActiveCustomerOption[];
+      };
+      if (json.success && Array.isArray(json.subscribers)) {
+        setActiveCustomers(json.subscribers);
+      }
+    } catch {
+      // Keep list empty on transient error
+    } finally {
+      setCustomersLoading(false);
+    }
+  }, [onUnauthorized]);
+
+  useEffect(() => {
+    void loadActiveCustomers();
+  }, [loadActiveCustomers]);
 
   const handleManualSend = async () => {
     if (!data?.selectedDraw || !confirmSend) return;
@@ -325,7 +370,7 @@ export function WhatsappManualSendCenter({
                 <User className="h-4 w-4 shrink-0" />
                 <div>
                   <span className="block font-bold">One customer</span>
-                  <span className="block text-[11px] opacity-80">Pick a specific record ID</span>
+                  <span className="block text-[11px] opacity-80">Choose an active customer</span>
                 </div>
               </button>
             </div>
@@ -334,18 +379,40 @@ export function WhatsappManualSendCenter({
           {targetScope === 'SINGLE_SUBSCRIBER' && (
             <label className="block space-y-1.5 text-xs">
               <span className="font-bold text-[#17201D] dark:text-slate-200">
-                Customer Membership ID
+                Select Active Customer
               </span>
-              <input
-                type="text"
-                value={membershipId}
-                onChange={(e) => {
-                  setMembershipId(e.target.value);
-                  setConfirmSend(false);
-                }}
-                placeholder="Paste customer ID from Customers tab"
-                className="w-full rounded-xl border border-[#D8E0DB] bg-white px-3.5 py-2.5 font-mono text-xs text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
-              />
+              {customersLoading ? (
+                <div className="flex items-center gap-2 rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs text-[#5F6B66] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Loading active customers…
+                </div>
+              ) : activeCustomers.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs text-[#5F6B66] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
+                  No active customers are ready to receive WhatsApp alerts yet.
+                </div>
+              ) : (
+                <select
+                  value={membershipId}
+                  onChange={(e) => {
+                    setMembershipId(e.target.value);
+                    setConfirmSend(false);
+                  }}
+                  className="w-full rounded-xl border border-[#D8E0DB] bg-[#F7F7F4] px-3.5 py-2.5 text-xs font-semibold text-[#17201D] focus:border-[#0B3B32] focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
+                >
+                  <option value="">— Choose an active customer —</option>
+                  {activeCustomers.map((customer) => {
+                    const labelParts = [
+                      customer.customerName ? `${customer.customerName} (${customer.maskedPhone})` : customer.maskedPhone,
+                      customer.source === 'MANUAL' ? 'Manual' : customer.planName,
+                    ];
+                    return (
+                      <option key={customer.id} value={customer.id}>
+                        {labelParts.join(' · ')}
+                      </option>
+                    );
+                  })}
+                </select>
+              )}
             </label>
           )}
 
